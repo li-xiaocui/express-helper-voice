@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v1.81：上架公示信息。提交应用商店前，请把下面三项替换为真实信息。 -->
+    <string name="developer_name">待填写（开发者/主体名称）</string>
+    <string name="contact_email">待填写（联系邮箱）</string>
+    <string name="filing_no">待填写（工信部 APP 备案号）</string>
+    <string name="privacy_update_date">2026年12月18日</string>
+</resources>

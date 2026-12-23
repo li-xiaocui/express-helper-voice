@@ -1,0 +1,816 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/windowBg"
+    android:clipToPadding="false"
+    android:paddingBottom="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="14dp">
+
+        <!-- 顶部标题卡 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_header"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="设置"
+                android:textColor="?attr/onPrimary"
+                android:textSize="21sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="调整识别规则，让清单更贴合你的派件习惯"
+                android:textColor="?attr/headerSub"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- ① 目标 APP -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="01   选择要读取的 APP"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spApp"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_field" />
+
+            <Button
+                android:id="@+id/btnAccessibility"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/selector_btn_ghost"
+                android:text="检查 / 开启无障碍权限"
+                android:textColor="?attr/accent"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- ② 识别参数 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="02   识别参数"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <!-- 日期筛选 -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="订单日期"
+                android:textColor="?attr/textSecondary"
+                android:textSize="14sp" />
+
+            <RadioGroup
+                android:id="@+id/rgDateFilter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_field"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <RadioButton
+                    android:id="@+id/rbDateToday"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_segment"
+                    android:button="@null"
+                    android:checked="true"
+                    android:gravity="center"
+                    android:text="仅今日"
+                    android:textColor="@color/segment_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioButton
+                    android:id="@+id/rbDateAll"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_segment"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:text="全部订单"
+                    android:textColor="@color/segment_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </RadioGroup>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="默认仅今日：只保留标记“今日”的预约订单；“全部订单”不过滤日期。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+
+            <!-- 参数行 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="132dp"
+                    android:layout_height="wrap_content"
+                    android:text="切换后等待(秒)"
+                    android:textColor="?attr/textSecondary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/etDelay"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_field"
+                    android:gravity="center_vertical"
+                    android:hint="3"
+                    android:inputType="number"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:textColor="?attr/textPrimary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="132dp"
+                    android:layout_height="wrap_content"
+                    android:text="回顶等待(毫秒)"
+                    android:textColor="?attr/textSecondary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/etTopWait"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_field"
+                    android:gravity="center_vertical"
+                    android:hint="1500"
+                    android:inputType="number"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:textColor="?attr/textPrimary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="132dp"
+                android:layout_marginTop="4dp"
+                android:text="点左上角时钟后等待列表回顶再滑动，至少 1000 毫秒。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="132dp"
+                    android:layout_height="wrap_content"
+                    android:text="最多滑动次数"
+                    android:textColor="?attr/textSecondary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/etMaxScroll"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_field"
+                    android:gravity="center_vertical"
+                    android:hint="60"
+                    android:inputType="number"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:textColor="?attr/textPrimary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="132dp"
+                    android:layout_height="wrap_content"
+                    android:text="小区名取末尾字数"
+                    android:textColor="?attr/textSecondary"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/etCommLen"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_field"
+                    android:gravity="center_vertical"
+                    android:hint="6"
+                    android:inputType="number"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:textColor="?attr/textPrimary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ③ 小区关键字 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="03   小区关键字"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="每行一个小区：第一个词是显示名，逗号后是其他叫法。命中唯一小区自动归类，多个或未命中放进“其他”，可手动移动。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp"
+                android:lineSpacingExtra="2dp" />
+
+            <EditText
+                android:id="@+id/etCommunities"
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_field"
+                android:gravity="top|start"
+                android:hint="北宸天樾,北辰天悦&#10;翰林艺境,翰林意境&#10;云境澜湾,南飞鸿云境澜湾"
+                android:inputType="textMultiLine"
+                android:lineSpacingExtra="4dp"
+                android:padding="12dp"
+                android:scrollbars="vertical"
+                android:scrollbarStyle="insideInset"
+                android:overScrollMode="ifContentScrolls"
+                android:textColor="?attr/textPrimary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnSave"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/selector_btn_primary"
+                android:text="保存设置"
+                android:textColor="?attr/onPrimary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- ⑤ 界面皮肤 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="05   界面主题"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="三套主题与语音打印页面同步：在这里或语音打印页切换，两边一起变；清单、取件码和历史记录不受影响，倒计时五级配色每种主题都保留。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+
+            <RadioGroup
+                android:id="@+id/rgSkin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical">
+
+                <RadioButton
+                    android:id="@+id/rbSkinFresh"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="青绿清爽（默认）"
+                    android:textColor="?attr/textSecondary"
+                    android:textSize="14sp" />
+
+                <RadioButton
+                    android:id="@+id/rbSkinHyper"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="柔和紫"
+                    android:textColor="?attr/textSecondary"
+                    android:textSize="14sp" />
+
+                <RadioButton
+                    android:id="@+id/rbSkinDark"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="深色控制台"
+                    android:textColor="?attr/textSecondary"
+                    android:textSize="14sp" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <!-- ⑥ 悬浮切换球 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="06   悬浮切换球"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="开启后屏幕边缘出现一个可拖动的圆球：在助手界面点它跳到行者，在其它界面点它回到助手；拖到哪边就吸附在哪边。在行者待取件页面双击圆球，会把剪贴板内容粘进顶部搜索框。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+
+            <Switch
+                android:id="@+id/swFloatBall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="启用悬浮切换球"
+                android:textColor="?attr/textSecondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvFloatHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+
+            <!-- v1.83：双击悬浮球后是否自动触发搜索 -->
+            <Switch
+                android:id="@+id/swDoubleTapSearch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="双击悬浮球：粘贴后自动搜索"
+                android:textColor="?attr/textSecondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="开启：在行者待取件页面双击圆球，清空搜索框→粘贴剪贴板→自动触发搜索。关闭：只清空并粘贴，由你手动点搜索。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btnFloatPerm"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/selector_btn_ghost"
+                android:text="检查 / 开启悬浮窗权限"
+                android:textColor="?attr/accent"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- ⑦ 动画速率 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="07   动画速率"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="控制勾选后“变灰 → 删除线 → 下移”的下移快慢。选择后立即生效，不必再点保存设置。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+
+            <RadioGroup
+                android:id="@+id/rgAnimSpeed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_field"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <RadioButton
+                    android:id="@+id/rbAnimSlow"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_segment"
+                    android:button="@null"
+                    android:checked="true"
+                    android:gravity="center"
+                    android:text="0.5×"
+                    android:textColor="@color/segment_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioButton
+                    android:id="@+id/rbAnimMid"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_segment"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:text="0.75×"
+                    android:textColor="@color/segment_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioButton
+                    android:id="@+id/rbAnimNormal"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_segment"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:text="1×"
+                    android:textColor="@color/segment_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioButton
+                    android:id="@+id/rbAnimFast"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_segment"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:text="1.5×"
+                    android:textColor="@color/segment_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </RadioGroup>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="数值越小越慢：0.5× 约 0.7 秒（默认），1× 约 0.36 秒。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- ⑧ 识别滑速（v1.47） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="08   识别滑速"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="控制识别时的下滑/上滑等待。旧机器可加快；若出现漏读或件数偏少，请切回“稳定”。选择后立即生效，不必点保存设置。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+
+            <RadioGroup
+                android:id="@+id/rgCaptureSpeed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_field"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <RadioButton
+                    android:id="@+id/rbCapFast"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_segment"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:text="快速"
+                    android:textColor="@color/segment_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioButton
+                    android:id="@+id/rbCapNormal"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_segment"
+                    android:button="@null"
+                    android:checked="true"
+                    android:gravity="center"
+                    android:text="标准"
+                    android:textColor="@color/segment_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioButton
+                    android:id="@+id/rbCapSteady"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/selector_segment"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:text="稳定"
+                    android:textColor="@color/segment_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </RadioGroup>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="标准＝旧版行为（刷新等 2.2 秒）。快速更省时，稳定等待更久、适合慢机器。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- ⑨ 学习待取件界面（v1.45，非强制） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="09   学习待取件界面（可选）"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="先在快递APP中切换到“待取件”列表页面，再回来点下面的按钮。软件会自动跳转到该页面并读一次屏幕，记住顶部的搜索框和“待取件 / 已取件 / 已取件跟踪”这几个选项卡。以后点“开始识别”时，如果当前不是这个页面，就会停止并提示你切换，不会误扫别的页面。不学习也能正常识别。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp"
+                android:lineSpacingExtra="2dp" />
+
+            <TextView
+                android:id="@+id/tvLearnStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="?attr/textSecondary"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnLearnUi"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/selector_btn_ghost"
+                android:text="学习当前待取件界面"
+                android:textColor="?attr/accent"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnClearLearn"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/selector_btn_ghost"
+                android:text="清除学习状态（取消页面校验）"
+                android:textColor="?attr/textSecondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- ⑩ 跨天分组学习（v1.53） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="10   分组学习（跨天记忆）"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="你手动把某个客户移动到哪个小区，以后再次识别到同一个人（姓名+房号一致，或姓名+地址一致）就会自动归到那里。这个记录不受“清除全部数据”影响。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp"
+                android:lineSpacingExtra="2dp" />
+
+            <TextView
+                android:id="@+id/tvGroupLearnStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="?attr/textSecondary"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnClearGroupLearn"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/selector_btn_ghost"
+                android:text="清空分组学习记录"
+                android:textColor="?attr/textSecondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- ⑪ 关于与合规（v1.81） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="11   关于与合规"
+                android:textColor="?attr/accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAboutVersion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="?attr/textSecondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvAboutInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btnPrivacyPolicy"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/selector_btn_ghost"
+                android:text="隐私政策、权限与第三方 SDK 清单"
+                android:textColor="?attr/accent"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnShowIntro"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/selector_btn_ghost"
+            android:text="查看功能与注意事项（使用说明）"
+            android:textColor="?attr/accent"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnRaw"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/selector_btn_ghost"
+            android:text="日志文件（每日一个 txt，可导出到手机）"
+            android:textColor="?attr/accent"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvClearAll"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="24dp"
+            android:padding="10dp"
+            android:text="清除全部数据"
+            android:textColor="?attr/danger"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>

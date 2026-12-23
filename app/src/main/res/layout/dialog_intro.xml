@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_dialog_card"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="14dp">
+
+    <!-- 标题 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:layout_width="4dp"
+            android:layout_height="22dp"
+            android:background="?attr/accentBright" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="功能与注意事项"
+            android:textColor="?attr/textPrimary"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1"
+        android:fillViewport="false"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="软件功能"
+                android:textColor="?attr/accentDeep"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:lineSpacingExtra="3dp"
+                android:text="1. 开始识别：读取圆通“行者”待取件列表，按小区归类，显示姓名、房号、备注、取件码、件数和取件倒计时。\n2. 核对与取件：点姓名可复制；勾选后下移动画，点“清除已勾选”会把已取件转入历史。\n3. 备注弹窗：上面是识别原文，下面是本户手动备注（逐字自动保存）；弹窗内可直接选择小区并移动。\n4. 分组记忆：手动移动过的客户会被记住，以后再出现同一个人会自动按上次结果归类；可在设置里查看或清空。\n5. 历史与日志：历史页按日期/小区回看；日志按天保存，可在设置页导出到手机。\n6. 设置：小区关键字、主题皮肤、勾选动画速度、识别滑速、页面学习等。"
+                android:textColor="?attr/textSecondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="使用注意事项"
+                android:textColor="?attr/accentDeep"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:lineSpacingExtra="3dp"
+                android:text="1. 首次使用需开启无障碍权限，否则读不到行者列表；权限被系统清理后需要重新开启。\n2. 开始识别前请手动把行者列表滑到最顶部，避免漏读前面的订单。\n3. 识别过程中不要操作手机，等提示完成再看结果。\n4. 消失的订单不会自动删除，只会淡黄标记待核，确认取走后再手动清除。\n5. “清除全部数据”只清当天清单和取件码/手动备注，不清分组学习记录和设置。\n6. 同名不同房号的客户不会共用分组记忆，避免串户。"
+                android:textColor="?attr/textSecondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 固定显示的红色提示，不随正文滚动，确保每次都能看到 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:lineSpacingExtra="2dp"
+        android:text="提示：本软件后台占用和耗电量极低，为了避免每次启动时都要重新授权无障碍权限，建议将程序保留在后台不要清除。"
+        android:textColor="?attr/cdRed"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <CheckBox
+        android:id="@+id/cbIntroDisable"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:buttonTint="?attr/accent"
+        android:text="永久关闭（重装前不再弹出）"
+        android:textColor="?attr/textSecondary"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/btnIntroKnow"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/selector_btn_primary"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="知道了"
+        android:textColor="?attr/onPrimary"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+</LinearLayout>

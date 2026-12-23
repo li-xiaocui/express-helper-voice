@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 皮肤语义颜色。layout / drawable / Java 统一引用这些属性，
+         切换主题时只需换一套取值，倒计时分级也在这里定义。 -->
+    <attr name="windowBg" format="color" />
+    <attr name="headerStart" format="color" />
+    <attr name="headerEnd" format="color" />
+    <attr name="onPrimary" format="color" />
+    <attr name="headerSub" format="color" />
+    <attr name="accent" format="color" />
+    <attr name="accentBright" format="color" />
+    <attr name="accentDeep" format="color" />
+
+    <attr name="cardBg" format="color" />
+    <attr name="cardBorder" format="color" />
+    <attr name="fieldBg" format="color" />
+    <attr name="fieldBorder" format="color" />
+    <attr name="groupBg" format="color" />
+
+    <attr name="textPrimary" format="color" />
+    <attr name="textSecondary" format="color" />
+    <attr name="textMuted" format="color" />
+    <attr name="textHint" format="color" />
+
+    <attr name="ghostBg" format="color" />
+    <attr name="ghostBorder" format="color" />
+    <attr name="primaryBtnStart" format="color" />
+    <attr name="primaryBtnEnd" format="color" />
+    <attr name="primaryBtnPressed" format="color" />
+    <attr name="segUncheckedBg" format="color" />
+    <attr name="segUncheckedBorder" format="color" />
+
+    <attr name="vanishedBg" format="color" />
+    <attr name="vanishedBorder" format="color" />
+    <attr name="iconBg" format="color" />
+    <attr name="iconFg" format="color" />
+    <attr name="statusBg" format="color" />
+    <attr name="statusBorder" format="color" />
+    <attr name="danger" format="color" />
+
+    <attr name="headerBtnBg" format="color" />
+    <attr name="headerBtnBorder" format="color" />
+    <attr name="headerBtnPressBg" format="color" />
+    <attr name="headerBtnPressBorder" format="color" />
+
+    <attr name="doneGray" format="color" />
+    <attr name="countText" format="color" />
+    <attr name="dialogText" format="color" />
+    <attr name="dialogHint" format="color" />
+    <attr name="infoText" format="color" />
+
+    <!-- 倒计时五级颜色：>2h / 1~2h / 30~60min / <30min / 超时 -->
+    <attr name="cdSafe" format="color" />
+    <attr name="cdOrange" format="color" />
+    <attr name="cdOrangeRed" format="color" />
+    <attr name="cdRed" format="color" />
+    <attr name="cdOverdue" format="color" />
+</resources>

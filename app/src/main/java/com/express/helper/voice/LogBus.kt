@@ -1,0 +1,38 @@
+package com.express.helper.voice
+
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * v3.8.1：识别线程的实时诊断快照。
+ * 只存在内存里，不进 [LogBus] 的常规日志——心跳原来每 5 秒一条、日志上限 200 条，
+ * 16 分钟就把填码/下拉/判读/播报这些真正有用的业务记录全冲掉了。
+ * 需要时在「日志」页点「抓取诊断」，或识别异常时由代码自动附上。
+ */
+object Diagnostics {
+    @Volatile var text: String = "识别未启动"
+    @Volatile var updatedAt: Long = 0L
+}
+
+object LogBus {
+    private val listeners = CopyOnWriteArrayList<(String) -> Unit>()
+    private val history = ArrayDeque<String>()
+
+    fun log(message: String) {
+        val line = "${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())}  $message"
+        synchronized(history) {
+            history.addLast(line)
+            while (history.size > 200) history.removeFirst()
+        }
+        listeners.forEach { runCatching { it(line) } }
+    }
+
+    fun snapshot(): String = synchronized(history) { history.joinToString("\n") }
+
+    fun register(listener: (String) -> Unit) {
+        listeners.add(listener)
+    }
+
+    fun unregister(listener: (String) -> Unit) {
+        listeners.remove(listener)
+    }
+}

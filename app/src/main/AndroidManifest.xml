@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- v1.81：移除 QUERY_ALL_PACKAGES，改为通过桌面启动 Intent 查询可见应用（设置页选目标快递 App 用） -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <!-- 取件清单助手原有权限 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- 语音打印工具权限 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:xlargeScreens="true"
+        android:anyDensity="true" />
+
+    <application
+        android:name=".voice.App"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/AppTheme">
+
+        <!-- 取件清单助手：唯一桌面入口 -->
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".RawActivity" android:exported="false" />
+        <activity android:name=".HistoryActivity" android:exported="false" />
+        <!-- v1.81：隐私政策与合规说明页 -->
+        <activity
+            android:name=".PrivacyActivity"
+            android:exported="false"
+            android:label="隐私政策与合规说明" />
+
+        <provider
+            android:name=".LogFileProvider"
+            android:authorities="com.express.helper.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <receiver android:name=".StartReceiver" android:exported="false" />
+
+        <service
+            android:name=".CaptureService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- 语音打印工具：从首页“语音打印”按钮进入，不单独占用桌面图标 -->
+        <activity
+            android:name=".voice.MainActivity"
+            android:exported="false"
+            android:launchMode="singleTask" />
+        <activity
+            android:name=".voice.CalibrationActivity"
+            android:exported="false"
+            android:label="截图自动识别测试" />
+
+        <service
+            android:name=".voice.ListenService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|mediaProjection"
+            android:label="取件码语音监听" />
+    </application>
+
+</manifest>

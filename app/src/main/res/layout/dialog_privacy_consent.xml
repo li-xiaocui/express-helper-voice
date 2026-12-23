@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_dialog_card"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="14dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <View
+            android:layout_width="4dp"
+            android:layout_height="22dp"
+            android:background="?attr/accentBright" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="隐私政策与权限说明"
+            android:textColor="?attr/textPrimary"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:lineSpacingExtra="2dp"
+        android:text="欢迎使用取件助手。我们非常重视您的个人信息与隐私保护，请先阅读并同意下方说明。点击“同意并继续”前，本软件不会读取或保存您的清单数据，也不会申请任何敏感权限。"
+        android:textColor="?attr/textSecondary"
+        android:textSize="12sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:fadeScrollbars="false">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="3dp"
+            android:text="【我们收集什么】
+1. 取件清单、历史、备注、设置：保存在本机应用私有目录，不设账号、不上传服务器。
+2. 无障碍服务：仅在您主动开启无障碍并点击“开始识别”或“语音监听”后，读取目标快递 App 界面并模拟上滑、填码、点击搜索/打印。
+3. 麦克风：语音监听时识别 4 位取件码。默认使用离线模型在本机处理、不上传；若您主动选“系统引擎”，音频由手机厂商语音服务处理。
+4. 录屏：仅语音打印核对时截屏并本机 OCR，截图不保存、不上传。
+5. 悬浮窗：仅显示悬浮球；通知：显示监听状态。
+6. 已安装桌面应用列表：仅用于设置页选择目标快递 App，不上传。
+7. 运行日志：可能含取件码、姓名、识别文本，仅存本机，约 5 天自动清理，可清除/导出。
+8. 网络：仅下载离线语音模型（hf-mirror.com）及 OCR SDK 必要通信，不附带您的清单数据。
+
+【第三方 SDK】
+• Google ML Kit 中文文本识别（本机离线 OCR；其内置数据通道组件可能向 Google 传输设备与诊断信息，详见完整政策）
+• sherpa-onnx（本机离线语音，不联网）
+• AndroidX / Kotlin 基础组件
+
+【我们不会】
+不收集通讯录、短信、位置、相册、IMEI/MAC 等标识；不读剪贴板（仅在您点“复制姓名”时写入）；不接广告/统计 SDK，不出售或共享您的个人信息（法律另有规定除外）。
+
+【您的权利】
+可随时停止监听、关闭权限、在设置页清除日志/全部数据、清除应用数据或卸载；拒绝权限后仍可使用本地清单、历史和设置。完整规则、权限清单、第三方 SDK 与联系方式请点下方“查看完整《隐私政策》”。"
+            android:textColor="?attr/textSecondary"
+            android:textSize="12sp" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/btnPrivacyView"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/selector_btn_ghost"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="查看完整《隐私政策》与权限/SDK 清单 ›"
+        android:textColor="?attr/accent"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/btnPrivacyDisagree"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:background="@drawable/selector_btn_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="不同意并退出"
+            android:textColor="?attr/textSecondary"
+            android:textSize="14sp" />
+        <TextView
+            android:id="@+id/btnPrivacyAgree"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:background="@drawable/selector_btn_primary"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="同意并继续"
+            android:textColor="?attr/onPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

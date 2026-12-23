@@ -1,0 +1,97 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    // 合并版：沿用取件清单助手的包名，保证覆盖安装后历史数据、设置、UID 全部保留。
+    namespace 'com.express.helper'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.express.helper"
+        minSdk 26
+        targetSdk 34
+        // v1.65 code66；v1.66 合并版 67；v1.67 单无障碍 68；v1.68 返回按钮 69；v1.69 无障碍检测修复 70；v1.70 引擎选择 71；v1.71 重打发音修正 72；v1.72 模型下载进度保持 73；v1.73 多线程分段加速下载 74。
+        versionCode 89
+        versionName "1.88"
+
+        // 只打包手机常用架构，避免把 x86/x86_64 的推理库也塞进包里（省 ~90MB）
+        ndk {
+            // v3.5.1：只打 64 位库。在售手机几乎全是 arm64-v8a（含用户红米 M2007J17C），
+            // 32 位那套 28MB 的库从未被加载过，去掉后 APK 从 77MB 降到约 48MB。
+            // 若将来要给 32 位老机器用，把 "armeabi-v7a" 加回来即可。
+            abiFilters "arm64-v8a"
+        }
+    }
+
+    // sherpa-onnx 通过 AssetManager 读取模型，.onnx 必须保持未压缩，
+    // 否则 native 层 AAssetManager 无法正确读取导致进程 abort（v1.3 闪退根因之一）。
+    androidResources {
+        noCompress 'onnx', 'txt'
+    }
+
+    // 交付包文件名自动带版本号：PickCodeVoice-v1.9-debug.apk
+    // 这样每次递增 versionName 后，编译出的 APK 名字自动更新，无需手动改名。
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "取件助手v${variant.versionName}.apk"
+        }
+    }
+
+    // 发布签名从本地 signing.properties 读取（不随仓库分发，见 .gitignore）。
+    // 与旧版取件清单助手使用同一份证书，覆盖安装不会因签名不一致失败。
+    // 开源构建者没有该文件时：debug 使用系统默认调试签名，release 产出未签名包。
+    def signingPropsFile = rootProject.file('signing.properties')
+    def hasReleaseSigning = signingPropsFile.exists()
+    def signingProps = new Properties()
+    if (hasReleaseSigning) {
+        signingPropsFile.withInputStream { signingProps.load(it) }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+            }
+        }
+    }
+
+    // 本地离线环境没有缓存 lint-gradle，release 构建跳过 lintVital 检查，确保能打正式包
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    buildTypes {
+        debug {
+            if (hasReleaseSigning) signingConfig signingConfigs.release
+        }
+        release {
+            minifyEnabled false
+            if (hasReleaseSigning) signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+    // 中文文字识别模型随 App 打包，设备无需联网，截图不会离开本机
+    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+    // 内置离线中文语音识别：系统无语音识别引擎时接管，音频不联网
+    implementation(fileTree(dir: 'libs', include: ['*.aar']))
+}

@@ -1,0 +1,31 @@
+# 构建产物
+build/
+.gradle/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+local.properties
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 本地签名材料：绝对不要提交到公开仓库
+debug.jks
+signing.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# 调试输出
+captures/
+*.hprof
+*.log
