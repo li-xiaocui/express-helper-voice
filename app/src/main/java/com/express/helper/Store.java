@@ -222,6 +222,22 @@ public final class Store {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, value).apply();
     }
 
+    /** v1.91：默认最多滑动次数。按当前行者列表实测约 1 单/次（38% 屏高上滑），200 次可覆盖 180 单以上。 */
+    public static final String DEFAULT_MAX_SCROLL = "200";
+    /** 旧版默认最多滑动次数；仅当存储值仍等于该默认值时才迁移，尊重用户自定义值。 */
+    private static final String LEGACY_DEFAULT_MAX_SCROLL = "60";
+
+    /** 读取最多滑动次数；空值或仍是旧默认 60 时升级为 200 并落盘。 */
+    public static String getMaxScroll(Context c) {
+        String v = getPref(c, "maxScroll", DEFAULT_MAX_SCROLL);
+        String t = v == null ? "" : v.trim();
+        if (t.length() == 0 || LEGACY_DEFAULT_MAX_SCROLL.equals(t)) {
+            try { setPref(c, "maxScroll", DEFAULT_MAX_SCROLL); } catch (Exception ignored) {}
+            return DEFAULT_MAX_SCROLL;
+        }
+        return t;
+    }
+
     public static boolean isServiceEnabled(Context c) {
         try {
             String flat = Settings.Secure.getString(c.getContentResolver(),

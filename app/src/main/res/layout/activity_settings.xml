@@ -242,13 +242,22 @@
                     android:layout_weight="1"
                     android:background="@drawable/bg_field"
                     android:gravity="center_vertical"
-                    android:hint="60"
+                    android:hint="200"
                     android:inputType="number"
                     android:paddingLeft="12dp"
                     android:paddingRight="12dp"
                     android:textColor="?attr/textPrimary"
                     android:textSize="14sp" />
             </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="132dp"
+                android:layout_marginTop="4dp"
+                android:text="默认 200 次，约可覆盖 180 单；列表到底会自动停止。"
+                android:textColor="?attr/textMuted"
+                android:textSize="11sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"

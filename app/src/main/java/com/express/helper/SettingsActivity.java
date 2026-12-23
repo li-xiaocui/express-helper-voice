@@ -84,7 +84,7 @@ public class SettingsActivity extends Activity {
         // 02 识别参数：逐项自动保存（输入合法数字即落盘）
         etDelay.setText(Store.getPref(this, "delaySec", "3"));
         etTopWait.setText(Store.getPref(this, "topWaitMs", "1500"));
-        etMaxScroll.setText(Store.getPref(this, "maxScroll", "60"));
+        etMaxScroll.setText(Store.getMaxScroll(this));
         etCommLen.setText(Store.getPref(this, "commLen", "6"));
         bindAutoSave(etDelay, "delaySec", false);
         bindAutoSave(etTopWait, "topWaitMs", true);

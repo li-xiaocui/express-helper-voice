@@ -616,7 +616,7 @@ public class CaptureService extends AccessibilityService {
                 + "ms），首个='" + nodes.get(0).text
                 + "'，连续无变化=" + noChangeCount + (countStable ? "" : "（本次不计入到底判定）"));
 
-        int maxScroll = (int) parseLong(Store.getPref(this, "maxScroll", "60"), 60);
+        int maxScroll = (int) parseLong(Store.getMaxScroll(this), 200);
         if (noChangeCount >= STABLE_LIMIT) {
             Store.log(this, "已自动识别列表到底：连续" + noChangeCount + "次成功上滑后屏幕内容无变化，停止滑动");
             finishCapture(screens.size());
