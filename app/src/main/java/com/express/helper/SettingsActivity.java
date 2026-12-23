@@ -2,51 +2,47 @@ package com.express.helper;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.IntentFilter;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.EditText;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.Switch;
-import android.widget.CompoundButton;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.net.Uri;
-import android.provider.Settings;
+
+import com.express.helper.voice.Theme;
+import com.express.helper.voice.ThemeManager;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class SettingsActivity extends Activity {
 
+    /** 默认读取圆通“行者”。 */
+    private static final String DEFAULT_TARGET_PACKAGE = "com.yto.receivesend";
+
     private Spinner spApp;
     private EditText etDelay, etTopWait, etMaxScroll, etCommLen, etCommunities;
     private RadioGroup rgDateFilter;
-    private RadioGroup rgAnimSpeed;
-    private RadioGroup rgCaptureSpeed;
     private Switch swFloatBall;
     private TextView tvFloatHint;
-    private TextView tvLearnStatus;
-    private boolean learnRegistered = false;
-    private final android.content.BroadcastReceiver learnReceiver = new android.content.BroadcastReceiver() {
-        @Override public void onReceive(Context context, Intent intent) {
-            boolean ok = intent.getBooleanExtra("ok", false);
-            toast(ok ? "界面学习成功" : "界面学习失败，请重试");
-            refreshLearnStatus();
-        }
-    };
-    private List<String> pkgList = new ArrayList<>();
+    private final List<String> pkgList = new ArrayList<>();
+    private final List<String> appLabels = new ArrayList<>();
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         Skin.apply(this);
@@ -74,26 +70,31 @@ public class SettingsActivity extends Activity {
                 }
             });
         } catch (Exception ignored) {}
+
         etDelay = findViewById(R.id.etDelay);
         etTopWait = findViewById(R.id.etTopWait);
         etMaxScroll = findViewById(R.id.etMaxScroll);
         etCommLen = findViewById(R.id.etCommLen);
         rgDateFilter = findViewById(R.id.rgDateFilter);
-        rgAnimSpeed = findViewById(R.id.rgAnimSpeed);
-        rgCaptureSpeed = findViewById(R.id.rgCaptureSpeed);
         etCommunities = findViewById(R.id.etCommunities);
 
+        // 01 选择要读取的 APP：默认行者，选择后自动保存，无需点保存按钮
         loadAppList();
+
+        // 02 识别参数：逐项自动保存（输入合法数字即落盘）
         etDelay.setText(Store.getPref(this, "delaySec", "3"));
         etTopWait.setText(Store.getPref(this, "topWaitMs", "1500"));
         etMaxScroll.setText(Store.getPref(this, "maxScroll", "60"));
         etCommLen.setText(Store.getPref(this, "commLen", "6"));
-        // v1.10：日期筛选取代旧排除词，默认“仅今日”。
+        bindAutoSave(etDelay, "delaySec", false);
+        bindAutoSave(etTopWait, "topWaitMs", true);
+        bindAutoSave(etMaxScroll, "maxScroll", false);
+        bindAutoSave(etCommLen, "commLen", false);
+
+        // 日期筛选：选择即落盘
         String dateMode = Store.getPref(this, "dateFilter", "today");
         if ("all".equals(dateMode)) rgDateFilter.check(R.id.rbDateAll);
         else rgDateFilter.check(R.id.rbDateToday);
-        // v1.43：日期筛选选择即落盘，不必点“保存设置”。
-        // 旧版只有点保存才写，用户选了“全部”没保存时识别仍按“仅今日”，会把明日卡片全过滤成0户。
         rgDateFilter.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(RadioGroup group, int checkedId) {
                 Store.setPref(SettingsActivity.this, "dateFilter",
@@ -101,30 +102,7 @@ public class SettingsActivity extends Activity {
             }
         });
 
-        // v1.38：勾选下移动画速率。选择即落盘，回到清单立刻生效，不必点“保存设置”。
-        String animSpeed = Store.getPref(this, "checkAnimSpeed", "0.5");
-        if ("1".equals(animSpeed)) rgAnimSpeed.check(R.id.rbAnimNormal);
-        else if ("1.5".equals(animSpeed)) rgAnimSpeed.check(R.id.rbAnimFast);
-        else if ("0.75".equals(animSpeed)) rgAnimSpeed.check(R.id.rbAnimMid);
-        else rgAnimSpeed.check(R.id.rbAnimSlow);
-        rgAnimSpeed.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(RadioGroup group, int checkedId) {
-                Store.setPref(SettingsActivity.this, "checkAnimSpeed", speedValueOf(checkedId));
-            }
-        });
-
-        // v1.47：识别滑速。选择即落盘，下次抓取生效；标准＝旧版行为。
-        String capSpeed = Store.getPref(this, "captureSpeed", "normal");
-        if ("fast".equals(capSpeed)) rgCaptureSpeed.check(R.id.rbCapFast);
-        else if ("steady".equals(capSpeed)) rgCaptureSpeed.check(R.id.rbCapSteady);
-        else rgCaptureSpeed.check(R.id.rbCapNormal);
-        rgCaptureSpeed.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(RadioGroup group, int checkedId) {
-                Store.setPref(SettingsActivity.this, "captureSpeed", captureSpeedValueOf(checkedId));
-            }
-        });
-
-        // 小区关键字：每行一个小区，逗号后的都是该小区的别名
+        // 03 小区关键字：保留独立保存按钮
         StringBuilder rules = new StringBuilder();
         for (String line : Store.loadCommunityRules(this)) rules.append(line).append('\n');
         etCommunities.setText(rules.toString());
@@ -142,7 +120,6 @@ public class SettingsActivity extends Activity {
                     case MotionEvent.ACTION_MOVE:
                         float dy = event.getY() - startY;
                         // 手指上滑=看下面的行(canScrollVertically(1))；下滑=看上面的行(-1)。
-                        // 内容还有得滚就拦住外层；滚到顶/底则把事件交回外层滚动整页。
                         boolean canScroll = (dy < 0 && v.canScrollVertically(1))
                                 || (dy > 0 && v.canScrollVertically(-1));
                         if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(canScroll);
@@ -155,42 +132,17 @@ public class SettingsActivity extends Activity {
                 return false;
             }
         });
-
-        // ⑤ 皮肤选择：切换前先把本页当前输入落盘，避免重建页面后丢失
-        final RadioGroup rgSkin = findViewById(R.id.rgSkin);
-        final int[] skinIds = {R.id.rbSkinFresh, R.id.rbSkinHyper, R.id.rbSkinDark};
-        int skinIndex = Skin.current(this);
-        if (skinIndex >= 0 && skinIndex < skinIds.length) rgSkin.check(skinIds[skinIndex]);
-        rgSkin.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(RadioGroup group, int checkedId) {
-                for (int i = 0; i < skinIds.length; i++) {
-                    if (skinIds[i] != checkedId) continue;
-                    if (i == Skin.current(SettingsActivity.this)) return;
-                    save();
-                    Skin.set(SettingsActivity.this, i);
-                    recreate();
-                    return;
-                }
-            }
+        findViewById(R.id.btnSave).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { saveCommunityRules(); }
         });
 
-        // ⑥ 悬浮切换球：开关 + 悬浮窗权限引导
+        // 04 界面主题：紧凑色卡，点选即切换并自动保存
+        bindThemeCards();
+
+        // 05 悬浮切换球
         swFloatBall = findViewById(R.id.swFloatBall);
         tvFloatHint = findViewById(R.id.tvFloatHint);
-        refreshFloatUi(); // 内部会绑定开关监听
-        // v1.83：双击悬浮球粘贴后是否自动搜索
-        Switch swDoubleTapSearch = findViewById(R.id.swDoubleTapSearch);
-        if (swDoubleTapSearch != null) {
-            swDoubleTapSearch.setChecked("1".equals(
-                    Store.getPref(this, FloatBall.PREF_DOUBLE_TAP_AUTO_SEARCH, "0")));
-            swDoubleTapSearch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-                @Override public void onCheckedChanged(CompoundButton b, boolean checked) {
-                    Store.setPref(SettingsActivity.this, FloatBall.PREF_DOUBLE_TAP_AUTO_SEARCH,
-                            checked ? "1" : "0");
-                    toast(checked ? "已开启：双击悬浮球后自动搜索" : "已关闭：双击悬浮球只粘贴，需手动点搜索");
-                }
-            });
-        }
+        refreshFloatUi();
         findViewById(R.id.btnFloatPerm).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (FloatBall.hasPermission(SettingsActivity.this)) {
@@ -201,27 +153,6 @@ public class SettingsActivity extends Activity {
             }
         });
 
-        // ⑧ 学习待取件界面（非强制）
-        tvLearnStatus = findViewById(R.id.tvLearnStatus);
-        refreshLearnStatus();
-        findViewById(R.id.btnLearnUi).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { startLearnUi(); }
-        });
-        findViewById(R.id.btnClearLearn).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (!Store.hasUiTemplate(SettingsActivity.this)) {
-                    toast("当前没有学习状态");
-                    return;
-                }
-                Store.clearUiTemplate(SettingsActivity.this);
-                refreshLearnStatus();
-                toast("已清除学习状态，识别时不再校验页面");
-            }
-        });
-
-        findViewById(R.id.btnSave).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { save(); }
-        });
         findViewById(R.id.btnAccessibility).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
@@ -263,9 +194,68 @@ public class SettingsActivity extends Activity {
         refreshGroupLearnStatus();
     }
 
-    /** v1.53：分组学习状态（跨天记忆人数）。 */
+    /** 输入框逐字符自动保存：只在内容为合法正整数时落盘，避免输入中途写入半截值。 */
+    private void bindAutoSave(final EditText et, final String key, final boolean topWait) {
+        et.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) {
+                String v = s.toString().trim();
+                if (!v.matches("\\d{1,6}")) return;
+                long n;
+                try { n = Long.parseLong(v); } catch (Exception e) { return; }
+                if (n <= 0) return;
+                if (topWait && n < 1000) return;
+                Store.setPref(SettingsActivity.this, key, String.valueOf(n));
+            }
+        });
+    }
+
+    /** 04 界面主题：三张紧凑色卡，选中态高亮；点选立即切换并保存。 */
+    private void bindThemeCards() {
+        final int[] cardIds = {R.id.cardThemeFresh, R.id.cardThemeHyper, R.id.cardThemeDark};
+        final int[] swIds = {R.id.swThemeFresh, R.id.swThemeHyper, R.id.swThemeDark};
+        final int[] tvIds = {R.id.tvThemeFresh, R.id.tvThemeHyper, R.id.tvThemeDark};
+        int cur = Skin.current(this);
+        float density = getResources().getDisplayMetrics().density;
+        int accentColor = Skin.color(this, R.attr.accent);
+        int secondaryColor = Skin.color(this, R.attr.textSecondary);
+        for (int i = 0; i < cardIds.length; i++) {
+            final int index = i;
+            View card = findViewById(cardIds[i]);
+            View sw = findViewById(swIds[i]);
+            Theme t = ThemeManager.INSTANCE.getALL().get(i);
+            sw.setBackground(makeSwatch(t.getBackground(), t.getPrimary(), density));
+            card.setSelected(i == cur);
+            TextView label = findViewById(tvIds[i]);
+            if (label != null) label.setTextColor(i == cur ? accentColor : secondaryColor);
+            card.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (index == Skin.current(SettingsActivity.this)) return;
+                    Skin.set(SettingsActivity.this, index);
+                    recreate();
+                }
+            });
+        }
+    }
+
+    /** 主题预览小圆：外圈主题主色，内芯主题底色。 */
+    private Drawable makeSwatch(int bg, int ring, float density) {
+        GradientDrawable outer = new GradientDrawable();
+        outer.setShape(GradientDrawable.OVAL);
+        outer.setColor(ring);
+        GradientDrawable inner = new GradientDrawable();
+        inner.setShape(GradientDrawable.OVAL);
+        inner.setColor(bg);
+        LayerDrawable ld = new LayerDrawable(new Drawable[]{outer, inner});
+        int inset = Math.round(4 * density);
+        ld.setLayerInset(1, inset, inset, inset, inset);
+        return ld;
+    }
+
+    /** 分组学习状态（跨天记忆人数）。 */
     private void refreshGroupLearnStatus() {
-        TextView tv = (TextView) findViewById(R.id.tvGroupLearnStatus);
+        TextView tv = findViewById(R.id.tvGroupLearnStatus);
         if (tv == null) return;
         int n = Store.countGroupLearning(this);
         tv.setText(n == 0 ? "已学习 0 人 — 手动移动客户后会自动记住"
@@ -276,18 +266,11 @@ public class SettingsActivity extends Activity {
         super.onResume();
         // 从系统权限页返回后刷新开关状态；已授权且偏好为开则补发一次显示指令
         refreshFloatUi();
-        registerLearnReceiver();
-        refreshLearnStatus();
         refreshGroupLearnStatus();
         if (FloatBall.hasPermission(this)
                 && "1".equals(Store.getPref(this, FloatBall.PREF_ON, "0"))) {
             sendFloatToggle();
         }
-    }
-
-    @Override protected void onDestroy() {
-        try { if (learnRegistered) unregisterReceiver(learnReceiver); } catch (Exception ignored) {}
-        super.onDestroy();
     }
 
     private void toast(String s) {
@@ -324,71 +307,10 @@ public class SettingsActivity extends Activity {
         sendBroadcast(new Intent(CaptureService.ACTION_TOGGLE_FLOAT).setPackage(getPackageName()));
     }
 
-    // ---------- v1.45：学习待取件界面 ----------
-    private void refreshLearnStatus() {
-        if (tvLearnStatus == null) return;
-        if (Store.hasUiTemplate(this)) {
-            String at = Store.getPref(this, "uiTemplateAt", "");
-            String when = "";
-            try {
-                long ms = Long.parseLong(at);
-                when = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
-                        .format(new java.util.Date(ms));
-            } catch (Exception ignored) {}
-            tvLearnStatus.setText("已学习页面（" + when + "）。若换了页面样式，可重新学习。");
-        } else {
-            tvLearnStatus.setText("尚未学习。学习后才会校验页面；不学习也能正常识别。");
-        }
-    }
-
-    private void startLearnUi() {
-        if (!Store.isServiceEnabled(this)) {
-            toast("请先开启无障碍权限");
-            return;
-        }
-        String pkg = Store.getPref(this, "targetPackage", "");
-        if (android.text.TextUtils.isEmpty(pkg)) {
-            toast("请先在上方选择要读取的快递APP");
-            return;
-        }
-        final Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
-        if (launch == null) {
-            toast("找不到该APP，请重新选择");
-            return;
-        }
-        // 提示用户先把页面切到待取件列表，再点按钮；点击后跳过去读屏学习。
-        new AlertDialog.Builder(this)
-                .setTitle("学习待取件界面")
-                .setMessage("请确认快递APP当前停在“待取件”列表页面（能看到顶部搜索框和“待取件 / 已取件 / 已取件跟踪”选项卡）。\n\n点“跳转并学习”后会自动切到该APP，读一次屏幕并记住这个页面。")
-                .setPositiveButton("跳转并学习", new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int which) {
-                        Store.requestLearn(SettingsActivity.this);
-                        sendBroadcast(new Intent(CaptureService.ACTION_LEARN).setPackage(getPackageName()));
-                        startActivity(launch);
-                        toast("正在跳转，请保持在待取件列表页面…");
-                    }
-                })
-                .setNegativeButton("取消", null)
-                .show();
-    }
-
-    private void registerLearnReceiver() {
-        if (learnRegistered) return;
-        try {
-            IntentFilter f = new IntentFilter(CaptureService.ACTION_LEARN_DONE);
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
-                registerReceiver(learnReceiver, f, Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                registerReceiver(learnReceiver, f);
-            }
-            learnRegistered = true;
-        } catch (Exception ignored) {}
-    }
-
     private void requestOverlayPermission() {
         if (android.os.Build.VERSION.SDK_INT < 23) return;
         try {
-            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName()));
             startActivity(i);
         } catch (Exception e) {
@@ -396,73 +318,102 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    /** 加载应用列表：行者（默认目标包）排最前；默认选中行者，选择后自动保存。 */
     private void loadAppList() {
         PackageManager pm = getPackageManager();
         List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
-        List<String> labels = new ArrayList<>();
-        pkgList = new ArrayList<>();
-        String target = Store.getPref(this, "targetPackage", "");
-        int selected = 0;
-        for (int i = 0; i < apps.size(); i++) {
-            android.content.pm.ResolveInfo ri = apps.get(i);
+        List<String> ytoLabels = new ArrayList<>();
+        List<String> ytoPkgs = new ArrayList<>();
+        List<String> otherLabels = new ArrayList<>();
+        List<String> otherPkgs = new ArrayList<>();
+        for (android.content.pm.ResolveInfo ri : apps) {
             String pkg = ri.activityInfo.packageName;
             String label = ri.loadLabel(pm).toString();
-            // 让圆通“行者”排在最前，方便选择
-            boolean isYto = pkg.toLowerCase().contains("yto") || label.contains("行者") || label.contains("圆通");
-            if (isYto && selected == 0 && !pkg.equals(target)) {
-                labels.add(0, "★ " + label);
-                pkgList.add(0, pkg);
-                // 原有条目后移一位
-                continue;
-            }
-            labels.add(label);
-            pkgList.add(pkg);
-            if (pkg.equals(target)) selected = pkgList.size() - 1;
+            boolean isYto = pkg.equalsIgnoreCase(DEFAULT_TARGET_PACKAGE)
+                    || pkg.toLowerCase().contains("yto")
+                    || label.contains("行者") || label.contains("圆通");
+            if (isYto) { ytoLabels.add(label); ytoPkgs.add(pkg); }
+            else { otherLabels.add(label); otherPkgs.add(pkg); }
         }
+        // 目标包（行者）置顶，其余行者/圆通应用紧随，其后是其他应用
+        appLabels.clear();
+        pkgList.clear();
+        int defaultIdx = ytoPkgs.indexOf(DEFAULT_TARGET_PACKAGE);
+        boolean defaultAdded = false;
+        for (int i = 0; i < ytoPkgs.size(); i++) {
+            String pkg = ytoPkgs.get(i);
+            String label = ytoLabels.get(i);
+            if (pkg.equalsIgnoreCase(DEFAULT_TARGET_PACKAGE)) {
+                appLabels.add("★ " + label);
+                pkgList.add(pkg);
+                defaultAdded = true;
+            }
+        }
+        if (!defaultAdded) {
+            for (int i = 0; i < ytoPkgs.size(); i++) {
+                appLabels.add("★ " + ytoLabels.get(i));
+                pkgList.add(ytoPkgs.get(i));
+            }
+        } else {
+            for (int i = 0; i < ytoPkgs.size(); i++) {
+                if (i == defaultIdx) continue;
+                appLabels.add("★ " + ytoLabels.get(i));
+                pkgList.add(ytoPkgs.get(i));
+            }
+        }
+        appLabels.addAll(otherLabels);
+        pkgList.addAll(otherPkgs);
+
+        String target = Store.getPref(this, "targetPackage", "");
+        int selected = indexOfPkg(pkgList, target);
+        if (selected < 0) {
+            selected = indexOfPkg(pkgList, DEFAULT_TARGET_PACKAGE);
+        }
+        if (selected < 0) selected = 0;
+        if (!pkgList.isEmpty()) {
+            String chosen = pkgList.get(selected);
+            if (!chosen.equals(target)) {
+                Store.setPref(this, "targetPackage", chosen);
+            }
+        }
+
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, labels);
+                android.R.layout.simple_spinner_item, appLabels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spApp.setAdapter(adapter);
-        spApp.setSelection(selected);
+        if (!pkgList.isEmpty()) spApp.setSelection(selected, false);
+        spApp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position < 0 || position >= pkgList.size()) return;
+                String pkg = pkgList.get(position);
+                String old = Store.getPref(SettingsActivity.this, "targetPackage", "");
+                if (pkg.equals(old)) return;
+                Store.setPref(SettingsActivity.this, "targetPackage", pkg);
+                toast("已切换为：" + appLabels.get(position) + "（已保存）");
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) { }
+        });
     }
 
-    /** 动画速率单选转成持久化值；越小越慢。 */
-    private static String speedValueOf(int checkedId) {
-        if (checkedId == R.id.rbAnimFast) return "1.5";
-        if (checkedId == R.id.rbAnimNormal) return "1";
-        if (checkedId == R.id.rbAnimMid) return "0.75";
-        return "0.5";
+    private static int indexOfPkg(List<String> list, String value) {
+        if (value == null || value.isEmpty()) return -1;
+        for (int i = 0; i < list.size(); i++) {
+            if (value.equalsIgnoreCase(list.get(i))) return i;
+        }
+        return -1;
     }
 
-    /** v1.47：识别滑速单选转成持久化值；默认 normal＝旧版行为。 */
-    private static String captureSpeedValueOf(int checkedId) {
-        if (checkedId == R.id.rbCapFast) return "fast";
-        if (checkedId == R.id.rbCapSteady) return "steady";
-        return "normal";
-    }
-
-    private void save() {
-        if (spApp.getSelectedItemPosition() < 0 || pkgList.isEmpty()) return;
-        Store.setPref(this, "targetPackage", pkgList.get(spApp.getSelectedItemPosition()));
-        Store.setPref(this, "delaySec", etDelay.getText().toString().trim());
-        String topWait = etTopWait.getText().toString().trim();
-        try { if (Long.parseLong(topWait) < 1000) topWait = "1000"; } catch (Exception ignored) {}
-        Store.setPref(this, "topWaitMs", topWait);
-        Store.setPref(this, "maxScroll", etMaxScroll.getText().toString().trim());
-        Store.setPref(this, "commLen", etCommLen.getText().toString().trim());
-        Store.setPref(this, "dateFilter",
-                rgDateFilter.getCheckedRadioButtonId() == R.id.rbDateAll ? "all" : "today");
-        Store.setPref(this, "checkAnimSpeed", speedValueOf(rgAnimSpeed.getCheckedRadioButtonId()));
-        Store.setPref(this, "captureSpeed", captureSpeedValueOf(rgCaptureSpeed.getCheckedRadioButtonId()));
+    /** 只保存小区关键字；其他设置均已自动保存。 */
+    private void saveCommunityRules() {
         String[] lines = etCommunities.getText().toString().split("\\n");
-        List<String> rules = new ArrayList<String>();
+        List<String> rules = new ArrayList<>();
         for (String line : lines) {
             String s = line.trim();
             if (s.length() > 0) rules.add(s);
         }
         Store.saveCommunityRules(this, rules);
-        Toast.makeText(this, "已保存，下次“开始识别”按新关键字归类", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "已保存小区关键字，下次“开始识别”按新关键字归类", Toast.LENGTH_SHORT).show();
     }
 
     private void clearAllConfirm() {
@@ -478,5 +429,4 @@ public class SettingsActivity extends Activity {
                 .setNegativeButton("取消", null)
                 .show();
     }
-
 }

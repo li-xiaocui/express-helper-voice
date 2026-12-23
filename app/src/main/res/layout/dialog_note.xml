@@ -295,14 +295,29 @@
 
         <TextView
             android:id="@+id/btnNoteApplyMove"
-            android:layout_width="72dp"
+            android:layout_width="60dp"
             android:layout_height="40dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/selector_btn_primary"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:text="移动"
+            android:textColor="?attr/onPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <!-- v1.89：保存按钮挪到“移动”后面，打开键盘时也不会被输入法挡住 -->
+        <TextView
+            android:id="@+id/btnNoteDone"
+            android:layout_width="60dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/selector_btn_primary"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="保存"
             android:textColor="?attr/onPrimary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -327,7 +342,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="选好小区后点“移动”，备注会一起保存"
+        android:text="选好小区后点“移动”；改好备注点“保存”"
         android:textColor="?attr/textMuted"
         android:textSize="12sp" />
 
@@ -365,18 +380,5 @@
             android:textColor="?attr/textSecondary"
             android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/btnNoteDone"
-            android:layout_width="84dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="10dp"
-            android:background="@drawable/selector_btn_primary"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="完成"
-            android:textColor="?attr/onPrimary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

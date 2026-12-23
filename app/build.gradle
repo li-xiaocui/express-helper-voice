@@ -12,9 +12,9 @@ android {
         applicationId "com.express.helper"
         minSdk 26
         targetSdk 34
-        // v1.65 code66；v1.66 合并版 67；v1.67 单无障碍 68；v1.68 返回按钮 69；v1.69 无障碍检测修复 70；v1.70 引擎选择 71；v1.71 重打发音修正 72；v1.72 模型下载进度保持 73；v1.73 多线程分段加速下载 74。
-        versionCode 89
-        versionName "1.88"
+        // v1.65 code66；…；v1.73 code74；…；v1.88 code89（悬浮球双击自动搜索修复）；v1.89 code90（设置页精简/自动保存/主题色卡/备注保存位置/多关键字取最后一个）。
+        versionCode 90
+        versionName "1.89"
 
         // 只打包手机常用架构，避免把 x86/x86_64 的推理库也塞进包里（省 ~90MB）
         ndk {

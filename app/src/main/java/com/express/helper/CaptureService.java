@@ -218,8 +218,8 @@ public class CaptureService extends AccessibilityService {
             showToast("当前不在行者，双击悬浮球无效");
             return;
         }
-        final boolean autoSearch = "1".equals(
-                Store.getPref(this, FloatBall.PREF_DOUBLE_TAP_AUTO_SEARCH, "0"));
+        // 双击粘贴后自动搜索为固定行为（原设置开关已移除）
+        final boolean autoSearch = true;
         final com.express.helper.voice.SettingsStore st =
                 new com.express.helper.voice.SettingsStore(this);
         final String inputId = st.getInputId();
@@ -862,8 +862,8 @@ public class CaptureService extends AccessibilityService {
      *  - steady：下拉等待 ×1.45，上滑后等待 ×1.5（慢机更稳）
      */
     private String captureSpeed() {
-        String s = Store.getPref(this, "captureSpeed", "normal");
-        return s == null ? "normal" : s;
+        // 识别滑速固定为快速档（原设置选项已移除）
+        return "fast";
     }
 
     /**

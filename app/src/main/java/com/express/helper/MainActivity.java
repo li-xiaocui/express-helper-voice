@@ -77,19 +77,12 @@ public class MainActivity extends ExpandableListActivity {
     private static final long MOVE_DELAY = 340L;
     /** v1.38：基准下移时长；实际时长按设置里的速率换算，默认 0.5×（比 v1.37 再慢一半）。 */
     private static final long BASE_MOVE_DURATION = 360L;
-    private static final String PREF_ANIM_SPEED = "checkAnimSpeed";
+    /** 勾选后下移动画固定按 1.5× 快速节奏（设置项已移除，默认更快）。 */
+    private static final float FIXED_ANIM_SPEED = 1.5f;
 
-    /** 勾选后下移动画的实际时长：速率越小越慢，默认 0.5× = 720ms。 */
+    /** 勾选后下移动画的实际时长：固定快速档，约 240ms。 */
     private long moveDurationMs() {
-        float speed;
-        try {
-            speed = Float.parseFloat(Store.getPref(this, PREF_ANIM_SPEED, "0.5"));
-        } catch (Exception e) {
-            speed = 0.5f;
-        }
-        if (speed < 0.25f) speed = 0.25f;
-        if (speed > 3f) speed = 3f;
-        return Math.max(120L, (long) (BASE_MOVE_DURATION / speed));
+        return Math.max(120L, (long) (BASE_MOVE_DURATION / FIXED_ANIM_SPEED));
     }
 
     // v1.19：倒计时前台轮询。只在本 Activity 可见时运行，退后台立即停止，不耗电。

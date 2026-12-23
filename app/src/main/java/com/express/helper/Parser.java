@@ -819,16 +819,65 @@ public final class Parser {
             x.rawCommunity = "地址存疑，请手动归类";
             return;
         }
-        // 第二步：备注没给出唯一分组，回退到“地址+备注”合并匹配（旧逻辑）。
-        List<String> hitGroups = matchGroups(normalize(address) + " " + normalize(remark), rules);
-
-        if (hitGroups.size() == 1) {
-            x.community = hitGroups.get(0);
-            x.rawCommunity = x.community;
+        // 第二步：备注没给出唯一分组，回退到“地址+备注”合并匹配。
+        // v1.89：同时命中多个小区关键字时，以【最后出现】的那个为准
+        // （如“泾河黄冈学校东侧翰林艺境” → 翰林艺境）；只命中一个时与原逻辑一致。
+        String matchText = normalize(address) + " " + normalize(remark);
+        String lastGroup = lastMatchedGroup(matchText, rules);
+        if (lastGroup != null) {
+            x.community = lastGroup;
+            x.rawCommunity = lastGroup;
         } else {
             x.community = OTHER_COMMUNITY;
-            x.rawCommunity = hitGroups.size() == 0 ? "未匹配到关键字" : join(hitGroups, "+");
+            x.rawCommunity = "未匹配到关键字";
         }
+    }
+
+    /**
+     * v1.89：返回一段文字里【最后出现】的小区关键字所属分组；未命中返回 null。
+     * 规则与 matchGroups 完全一致（≥2 字直接包含；单字仅在后跟数字时命中），
+     * 只是多记录了关键字在文本中的位置，用于“多个命中取后面那个”。
+     */
+    private static String lastMatchedGroup(String matchText, List<String> rules) {
+        String bestGroup = null;
+        int bestEnd = -1;
+        int bestLen = 0;
+        for (String rule : rules) {
+            String[] parts = rule.split("[,，、\s]+");
+            if (parts.length == 0) continue;
+            String group = parts[0].trim();
+            if (group.length() == 0) continue;
+            int groupEnd = -1;
+            int groupLen = 0;
+            for (String kw : parts) {
+                String k = normalize(kw);
+                if (k.length() == 0) continue;
+                int end = -1;
+                if (k.length() >= 2) {
+                    int idx = matchText.lastIndexOf(k);
+                    if (idx >= 0) end = idx + k.length() - 1;
+                } else if (k.length() == 1) {
+                    char first = k.charAt(0);
+                    for (int i = matchText.length() - 2; i >= 0; i--) {
+                        if (matchText.charAt(i) == first && Character.isDigit(matchText.charAt(i + 1))) {
+                            end = i;
+                            break;
+                        }
+                    }
+                }
+                if (end > groupEnd || (end == groupEnd && k.length() > groupLen)) {
+                    groupEnd = end;
+                    groupLen = k.length();
+                }
+            }
+            if (groupEnd < 0) continue;
+            if (groupEnd > bestEnd || (groupEnd == bestEnd && groupLen > bestLen)) {
+                bestEnd = groupEnd;
+                bestLen = groupLen;
+                bestGroup = group;
+            }
+        }
+        return bestGroup;
     }
 
     /**
