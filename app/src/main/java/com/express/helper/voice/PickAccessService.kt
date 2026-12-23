@@ -175,6 +175,12 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                         }
                         // 只把当前日志落盘，便于自动化回归时随时抓现场
                         "log" -> "logged"
+                        // 触发一次“开始识别”（调试包验证开始识别前的下拉刷新）
+                        "capture" -> {
+                            (svc as? com.express.helper.CaptureService)?.debugTriggerCapture()
+                                ?: return@Thread
+                            "capture-started"
+                        }
                         // 诊断当前输入法窗口与节点（含当前算法算出的候选键位），写 files/ime_dump.txt
                         "ime" -> {
                             val sb = StringBuilder()

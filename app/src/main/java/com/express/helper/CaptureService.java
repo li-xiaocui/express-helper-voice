@@ -247,6 +247,11 @@ public class CaptureService extends AccessibilityService {
         }, "FloatDoubleTap").start();
     }
 
+    /** 仅调试包使用：通过调试广播手动触发一次“开始识别”。 */
+    public void debugTriggerCapture() {
+        handleStartCommand("debug");
+    }
+
     /** 所有触发入口（广播 / 服务刚连上 / 无障碍事件兜底）都走这里。 */
     private void handleStartCommand(String source) {
         Store.log(this, "收到开始识别指令（" + source + "）");
@@ -557,7 +562,7 @@ public class CaptureService extends AccessibilityService {
             showToast("开始读取屏幕，请勿操作手机…");
             // v1.43：置顶改由用户手动完成（跳转前有提示），不再自动点时钟/连续下滑。
             // 保留下拉刷新：刷新完成、列表稳定后才开始读屏上滑。
-            Store.log(CaptureService.this, "步骤1：开始下拉刷新");
+            Store.log(CaptureService.this, "步骤1：准备回顶并下拉刷新");
             pullToRefresh(new Runnable() {
                 @Override public void run() {
                     Store.log(CaptureService.this, "步骤2：刷新等待完成，开始读屏识别");
@@ -801,57 +806,262 @@ public class CaptureService extends AccessibilityService {
     }
 
     /**
-     * v1.41：下拉刷新一次，确保读到的是最新列表。
-     * 从屏幕中上部往下拖触发行者列表的下拉刷新，完成后再开始读屏上滑。
+     * v1.90：开始识别前的下拉刷新改为「先把列表滚回顶部 → 在列表正文区真实下拉 → 轮询刷新标题」。
+     * 旧版从 y=0.22H 起手，正好卡在列表最上沿（搜索框/标签/筛选条边界），下拉会被顶部区域吃掉，
+     * 实际不会触发刷新；且只是盲等固定毫秒，等完了刷新可能还没开始。
      */
+    private static final int PULL_MAX_ATTEMPTS = 3;
+    private static final long PULL_REFRESH_TIMEOUT_MS = 6000L;
+    private static final long PULL_FALLBACK_WAIT_MS = 2200L;
+    private static final String[] PULL_REFRESHING_TEXTS = {"正在刷新", "加载中", "拼命加载"};
+    private static final String[] PULL_DONE_TEXTS = {"刷新完成", "上次更新", "刷新成功"};
+
     private void pullToRefresh(final Runnable next) {
         final int seq = gestureSeq;
-        // v1.47：按识别滑速档位缩放下拉等待（normal 仍是旧版 2200ms）
-        final long refreshWait = refreshWaitMs();
-        Store.log(this, "识别滑速档位=" + captureSpeed() + "，下拉等待=" + refreshWait + "ms");
+        Store.log(this, "步骤1：列表回顶后下拉刷新（滑速=" + captureSpeed() + "）");
+        scrollListToTopThen(seq, next, 0, "");
+    }
+
+    /**
+     * 用无障碍“向后翻页”把列表滚回顶部，直到可见项签名不再变化（到顶）或没有列表节点。
+     * 注意：RecyclerView 即使已在顶部，performAction 也可能返回 true，所以必须用“滚动前后内容是否变化”判断到顶。
+     */
+    private void scrollListToTopThen(final int seq, final Runnable next, final int steps, final String prevSig) {
+        if (seq != gestureSeq || !capturing) return;
+        if (steps >= 80) {
+            Store.log(this, "列表回顶步数达上限(" + steps + ")，直接下拉");
+            pullAfterTop(seq, next, steps);
+            return;
+        }
+        AccessibilityNodeInfo list = findVisibleList();
+        if (list == null) {
+            if (steps > 0) Store.log(this, "找不到可见列表节点，按已回顶处理（" + steps + " 步）");
+            pullAfterTop(seq, next, steps);
+            return;
+        }
+        String sig = listVisibleSignature(list);
+        if (steps > 0 && !sig.isEmpty() && sig.equals(prevSig)) {
+            Store.log(this, "列表已回顶（" + steps + " 步）");
+            pullAfterTop(seq, next, steps);
+            return;
+        }
+        boolean moved = false;
+        try { moved = list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD); } catch (Exception ignored) {}
+        if (!moved) {
+            Store.log(this, "列表无法继续向后翻页，按已回顶处理（" + steps + " 步）");
+            pullAfterTop(seq, next, steps);
+            return;
+        }
+        handler.postDelayed(new Runnable() {
+            @Override public void run() { scrollListToTopThen(seq, next, steps + 1, sig); }
+        }, 140);
+    }
+
+    /** 当前可见列表项的签名（位置 + 文本），用于判断一次“向后翻页”是否真的滚动了。 */
+    private String listVisibleSignature(AccessibilityNodeInfo list) {
         try {
-            int w = getResources().getDisplayMetrics().widthPixels;
-            int h = getResources().getDisplayMetrics().heightPixels;
-            // 起点避开状态栏时钟区域，终点不拖过长，防止误触翻页。
-            float startY = h * 0.22f;
-            float endY = h * 0.52f;
-            Path path = new Path();
-            path.moveTo(w * 0.5f, startY);
-            path.lineTo(w * 0.5f, startY + (endY - startY) / 3);
-            path.lineTo(w * 0.5f, endY - (endY - startY) / 3);
-            path.lineTo(w * 0.5f, endY);
-            GestureDescription.StrokeDescription stroke =
-                    new GestureDescription.StrokeDescription(path, 0, 600);
-            GestureDescription gesture = new GestureDescription.Builder().addStroke(stroke).build();
-            boolean ok = dispatchGesture(gesture, new AccessibilityService.GestureResultCallback() {
-                @Override public void onCompleted(GestureDescription gd) {
-                    afterRefresh(seq, refreshWait, next, "完成");
-                }
-                @Override public void onCancelled(GestureDescription gd) {
-                    afterRefresh(seq, refreshWait, next, "被取消");
-                }
-            }, handler);
-            Store.log(this, "下拉刷新手势分发结果=" + ok + " (startY=" + (int) startY + ",endY=" + (int) endY + ")");
-            if (!ok) afterRefresh(seq, refreshWait, next, "分发失败");
+            int n = list.getChildCount();
+            if (n <= 0) return "";
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < n && i < 8; i++) {
+                AccessibilityNodeInfo c = list.getChild(i);
+                if (c == null) continue;
+                Rect r = new Rect();
+                c.getBoundsInScreen(r);
+                sb.append(r.top).append(',').append(r.bottom).append(';');
+                CharSequence t = c.getText();
+                if (t != null && t.length() > 0) sb.append(t.subSequence(0, Math.min(12, t.length())));
+                sb.append('|');
+            }
+            return sb.toString();
         } catch (Exception e) {
-            Store.log(this, "下拉刷新异常: " + e.getMessage());
-            afterRefresh(seq, refreshWait, next, "异常");
+            return "";
         }
     }
 
-    /** 下拉刷新后固定等待刷新完成，再确认列表稳定才开始识别；刷新期间内容会变，先重置稳定基准。 */
-    private void afterRefresh(final int seq, final long refreshWait, final Runnable next, String result) {
-        Store.log(this, "下拉刷新" + result + "，等待刷新完成 " + refreshWait + "ms");
+    /** 回顶后稍等惯性停稳（有滚动过必须等 260ms，否则下拉会被列表吃掉）。 */
+    private void pullAfterTop(final int seq, final Runnable next, final int topSteps) {
+        if (seq != gestureSeq || !capturing) return;
         handler.postDelayed(new Runnable() {
             @Override public void run() {
-                if (seq != gestureSeq || !capturing) {
-                    Store.log(CaptureService.this, "下拉刷新等待回调已过期，忽略");
-                    return;
-                }
-                topLastSig = "";
-                waitListStable(seq, next, 0);
+                if (seq != gestureSeq || !capturing) return;
+                doPullRefresh(seq, next, 1, topSteps);
             }
-        }, refreshWait);
+        }, topSteps > 0 ? 260L : 0L);
+    }
+
+    /** 在列表正文区下拉一次；起手 0.34H 避开顶部标签/筛选条，回顶后或重试用更大幅度。 */
+    private void doPullRefresh(final int seq, final Runnable next, final int attempt, final int topSteps) {
+        if (seq != gestureSeq || !capturing) return;
+        try {
+            int w = getScreenWidth();
+            int h = getScreenHeight();
+            int x = w / 2;
+            int startY = (int) (h * 0.34f);
+            float distance = (attempt == 1 && topSteps == 0) ? 0.35f : 0.50f;
+            int endY = Math.min(h - 240, startY + (int) (h * distance));
+            if (endY - startY < 240) endY = Math.min(h - 80, startY + 300);
+            Path path = new Path();
+            path.moveTo(x, startY);
+            path.lineTo(x, endY);
+            GestureDescription.StrokeDescription stroke =
+                    new GestureDescription.StrokeDescription(path, 0, 320);
+            GestureDescription gesture = new GestureDescription.Builder().addStroke(stroke).build();
+            final long startedAt = System.currentTimeMillis();
+            boolean ok = dispatchGesture(gesture, new AccessibilityService.GestureResultCallback() {
+                @Override public void onCompleted(GestureDescription gd) {
+                    handler.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            watchPullRefresh(seq, next, attempt, topSteps, startedAt, false, "");
+                        }
+                    }, 60);
+                }
+                @Override public void onCancelled(GestureDescription gd) {
+                    Store.log(CaptureService.this, "下拉刷新手势被取消（第" + attempt + "次）");
+                    handler.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            watchPullRefresh(seq, next, attempt, topSteps, startedAt, false, "");
+                        }
+                    }, 60);
+                }
+            }, handler);
+            Store.log(this, "下拉刷新手势（第" + attempt + "次）分发=" + ok + " (" + x + "," + startY + ")->(" + x + "," + endY + ") 回顶步数=" + topSteps);
+            if (!ok) finishRefreshPhase(seq, next);
+        } catch (Exception e) {
+            Store.log(this, "下拉刷新异常: " + e.getMessage());
+            finishRefreshPhase(seq, next);
+        }
+    }
+
+    /** 轮询 srl_classics_title：等出现“正在刷新/加载中”，再等它消失或变“刷新完成”；没触发就重拉。 */
+    private void watchPullRefresh(final int seq, final Runnable next, final int attempt,
+                                  final int topSteps, final long startedAt,
+                                  final boolean sawRefreshing, final String lastTitle) {
+        if (seq != gestureSeq || !capturing) return;
+        long elapsed = System.currentTimeMillis() - startedAt;
+        String title = refreshTitleText();
+        if (title == null) {
+            long wait = Math.max(0L, PULL_FALLBACK_WAIT_MS - elapsed);
+            Store.log(this, "未找到刷新标题控件，按固定等待 " + wait + "ms 后读屏");
+            handler.postDelayed(new Runnable() {
+                @Override public void run() { finishRefreshPhase(seq, next); }
+            }, wait);
+            return;
+        }
+        if (!title.equals(lastTitle)) {
+            Store.log(this, "刷新检测：+" + elapsed + "ms 标题=“" + title + "”");
+        }
+        boolean refreshing = containsAny(title, PULL_REFRESHING_TEXTS);
+        boolean done = containsAny(title, PULL_DONE_TEXTS);
+        if (refreshing) {
+            if (!sawRefreshing) {
+                Store.log(this, "下拉刷新已触发（+" + elapsed + "ms，标题=“" + title + "”），等待刷新完成");
+            }
+            if (elapsed >= PULL_REFRESH_TIMEOUT_MS) {
+                Store.log(this, "下拉刷新等待超时（" + elapsed + "ms），开始读屏");
+                finishRefreshPhase(seq, next);
+                return;
+            }
+            handler.postDelayed(new Runnable() {
+                @Override public void run() {
+                    watchPullRefresh(seq, next, attempt, topSteps, startedAt, true, title);
+                }
+            }, 80);
+            return;
+        }
+        if (sawRefreshing || done) {
+            Store.log(this, "下拉刷新完成（+" + elapsed + "ms 观察到“" + title + "”），稍等列表落定");
+            handler.postDelayed(new Runnable() {
+                @Override public void run() { finishRefreshPhase(seq, next); }
+            }, 180);
+            return;
+        }
+        // 标题还停在“下拉可以刷新”之类的静止文案：没进入刷新态
+        if (elapsed >= 850 && attempt < PULL_MAX_ATTEMPTS) {
+            Store.log(this, "下拉后 " + elapsed + "ms 仍未进入刷新态（标题=“" + title + "”），再拉一次");
+            doPullRefresh(seq, next, attempt + 1, topSteps);
+            return;
+        }
+        if (elapsed >= 1000 && attempt >= PULL_MAX_ATTEMPTS) {
+            Store.log(this, "下拉 " + attempt + " 次仍未进入刷新态，按固定等待结束");
+            finishRefreshPhase(seq, next);
+            return;
+        }
+        handler.postDelayed(new Runnable() {
+            @Override public void run() {
+                watchPullRefresh(seq, next, attempt, topSteps, startedAt, sawRefreshing, title);
+            }
+        }, 70);
+    }
+
+    /** 刷新结束：重置列表稳定基准，确认停稳后再开始读屏。 */
+    private void finishRefreshPhase(final int seq, final Runnable next) {
+        if (seq != gestureSeq || !capturing) return;
+        topLastSig = "";
+        waitListStable(seq, next, 0);
+    }
+
+    private static boolean containsAny(String text, String[] keys) {
+        if (text == null) return false;
+        for (String k : keys) if (text.contains(k)) return true;
+        return false;
+    }
+
+    /** 当前屏可见的列表容器（行者 ViewPager 三个同名 common_recycler，只取在屏幕内的那个）。 */
+    private AccessibilityNodeInfo findVisibleList() {
+        String target = Store.getPref(this, "targetPackage", "");
+        if (TextUtils.isEmpty(target)) return null;
+        try {
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            if (root == null || root.getPackageName() == null) return null;
+            if (!target.equals(root.getPackageName().toString())) return null;
+            List<AccessibilityNodeInfo> hits = root.findAccessibilityNodeInfosByViewId(target + ":id/common_recycler");
+            if (hits == null || hits.isEmpty()) return null;
+            int sw = getScreenWidth();
+            int sh = getScreenHeight();
+            AccessibilityNodeInfo best = null;
+            int bestArea = 0;
+            for (AccessibilityNodeInfo n : hits) {
+                if (!n.isVisibleToUser()) continue;
+                Rect r = new Rect();
+                n.getBoundsInScreen(r);
+                if (r.width() <= 0 || r.height() <= 300) continue;
+                if (r.right <= 0 || r.left >= sw || r.bottom <= 0 || r.top >= sh) continue;
+                int area = r.width() * r.height();
+                if (area > bestArea) { bestArea = area; best = n; }
+            }
+            return best;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 读取下拉刷新指示器标题（SmartRefreshLayout 的 srl_classics_title）；当前页首标题优先，没有该控件返回 null。 */
+    private String refreshTitleText() {
+        String target = Store.getPref(this, "targetPackage", "");
+        if (TextUtils.isEmpty(target)) return null;
+        try {
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            if (root == null || root.getPackageName() == null) return null;
+            if (!target.equals(root.getPackageName().toString())) return null;
+            List<AccessibilityNodeInfo> hits = root.findAccessibilityNodeInfosByViewId(target + ":id/srl_classics_title");
+            if (hits == null || hits.isEmpty()) return null;
+            int sw = getScreenWidth();
+            int sh = getScreenHeight();
+            String fallback = null;
+            for (AccessibilityNodeInfo n : hits) {
+                String t = n.getText() == null ? "" : n.getText().toString();
+                Rect r = new Rect();
+                n.getBoundsInScreen(r);
+                boolean onScreenHeader = r.left >= 0 && r.left < sw && r.right > 0
+                        && r.top >= 0 && r.top < sh - 80;
+                if (onScreenHeader) return t;
+                if (fallback == null) fallback = t;
+            }
+            return fallback;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /**
@@ -877,14 +1087,6 @@ public class CaptureService extends AccessibilityService {
         if ("fast".equals(sp)) return 50;
         if ("steady".equals(sp)) return 180;
         return 90;
-    }
-
-    private long refreshWaitMs() {
-        long base = Math.max(1200, parseLong(Store.getPref(this, "refreshWaitMs", "2200"), 2200));
-        String sp = captureSpeed();
-        if ("fast".equals(sp)) return Math.max(900, (long)(base * 0.55));
-        if ("steady".equals(sp)) return (long)(base * 1.45);
-        return base; // normal：旧版行为
     }
 
     /** 上滑：用较长时长和中间区域，等待手势完成回调后再抓下一屏。 */
