@@ -218,6 +218,15 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                             runCatching { java.io.File(svc.filesDir, "ime_dump.txt").writeText(sb.toString()) }
                             "ime:${cands.size}"
                         }
+                        // 调试：按一次系统返回（用于收起键盘，构造冷键盘自动搜索测试条件）
+                        "back" -> {
+                            svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK).toString()
+                        }
+                        // v1.92：模拟一次悬浮球双击自动搜索（测键盘动画等待用，剪贴板空时回退最近复制）
+                        "dbl" -> {
+                            val st = SettingsStore(svc)
+                            fillClipboardToSearch(true, st.inputId, st.searchText, st.targetPackage).toString()
+                        }
                         // 走一遍完整流水线（语音→填码→下拉→OCR→播报/点击），用于免语音自测
                         "run" -> {
                             val automation = ListenService.runningAutomation
@@ -433,53 +442,61 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
 
             // 自动搜索：点键盘右下角“搜索”键（与用户手动点完全一致）。
             // 不走“下拉刷新”那条路：实测下拉带着姓名时列表不变化，键盘动作键才真正提交。
-            // 键盘窗口还没出现时先等它出现。
-            if (imeWindow() == null) {
-                val deadline = SystemClock.uptimeMillis() + 700
-                while (SystemClock.uptimeMillis() < deadline && imeWindow() == null) {
-                    Thread.sleep(25)
+            // v1.92：旧版从 tTap 起固定等 360ms 就点搜索，但手势派发 + 系统启动弹键盘要 60~270ms，
+            // 实测冷键盘在 +420ms 时上升动画仍未结束：无障碍 IME 节点为空/不完整，键盘 bounds 还在变，
+            // 导致「无搜索键」直接失败，或按动画中间的位置点到别的键。
+            // 现在改为：最少等 420ms，并且持续轮询 IME 窗口 bounds，连续 70ms 不再变化（动画结束）才继续。
+            val settledAt = waitImeSettled(tTap, 420L, 1400L)
+            if (settledAt < 0) {
+                if (imeRect() == null && imeWindow() == null) {
+                    LogBus.log("双击悬浮球：键盘没有弹出，无法自动搜索")
+                    mark("无键盘")
+                    flushMarks()
+                    return 3
                 }
+                LogBus.log("双击悬浮球：等待键盘停稳超时，按当前键盘区域继续")
+            } else {
+                LogBus.log("双击悬浮球：键盘动画结束 +${settledAt}ms 已停稳 ${imeRect()}")
             }
             mark("键盘就绪")
-            // v1.88：键盘收起时 imeWindow() 也不为空，分不出冷/热键盘；统一从点击输入框起算，
-            // 等满 360ms 让键盘入场动画结束（v1.87：动画中按最终坐标点下去会点到上一行的“0”）。
-            val waitMore = 360 - (SystemClock.uptimeMillis() - tTap)
-            if (waitMore > 0) Thread.sleep(waitMore)
-            if (imeWindow() == null) {
-                LogBus.log("双击悬浮球：键盘没有弹出，无法自动搜索")
-                mark("无键盘")
-                flushMarks()
-                return 3
-            }
             // 最多尝试两轮：第一轮没点中（点到了别的键）会还原输入框，再重新读取键盘几何试一次；
             // 第二轮仍不行就停手，让用户手动点搜索，绝不盲点工具栏/其他区域。
             for (round in 0 until 2) {
                 if (round > 0) {
-                    if (imeWindow() == null) break
-                    Thread.sleep(150)
+                    if (imeRect() == null) break
+                    Thread.sleep(180)
                     LogBus.log("双击悬浮球：重新读取键盘布局后再试一次")
                 }
-                val imeNodes = mutableListOf<AccessibilityNodeInfo>()
                 var targets: List<ImeTarget> = emptyList()
-                try {
-                    collectImeNodes(imeNodes)
-                    if (isDebuggable() && round == 0) {
-                        runCatching {
-                            val sb = StringBuilder("IME诊断：")
-                            val w0 = imeWindow()
-                            val wr = Rect().also { w0?.getBoundsInScreen(it) }
-                            val rr = Rect().also { w0?.root?.getBoundsInScreen(it) }
-                            sb.append("win=$wr root=$rr n=${imeNodes.size}\n")
-                            imeNodes.forEach { n ->
-                                val r = Rect().also { n.getBoundsInScreen(it) }
-                                sb.append("  ${n.className?.toString()?.substringAfterLast('.')} t='${n.text}' cd='${n.contentDescription}' b=$r vis=${n.isVisibleToUser} clk=${n.isClickable}\n")
+                // v1.92：键盘刚停稳时无障碍节点树可能晚 1~2 帧才补齐，读不到键位时重读几次，不立刻放弃。
+                for (readTry in 0 until 4) {
+                    val imeNodes = mutableListOf<AccessibilityNodeInfo>()
+                    try {
+                        collectImeNodes(imeNodes)
+                        if (isDebuggable() && round == 0 && readTry == 0) {
+                            runCatching {
+                                val sb = StringBuilder("IME诊断：")
+                                val w0 = imeWindow()
+                                val wr = Rect().also { w0?.getBoundsInScreen(it) }
+                                val rr = Rect().also { w0?.root?.getBoundsInScreen(it) }
+                                sb.append("win=$wr root=$rr n=${imeNodes.size}\n")
+                                imeNodes.forEach { n ->
+                                    val r = Rect().also { n.getBoundsInScreen(it) }
+                                    sb.append("  ${n.className?.toString()?.substringAfterLast('.')} t='${n.text}' cd='${n.contentDescription}' b=$r vis=${n.isVisibleToUser} clk=${n.isClickable}\n")
+                                }
+                                Store.log(svc, sb.toString())
                             }
-                            Store.log(svc, sb.toString())
                         }
+                        targets = findImeActionKeyCandidates(imeNodes)
+                    } finally {
+                        imeNodes.forEach { runCatching { it.recycle() } }
                     }
-                    targets = findImeActionKeyCandidates(imeNodes)
-                } finally {
-                    imeNodes.forEach { runCatching { it.recycle() } }
+                    if (targets.isNotEmpty()) break
+                    if (readTry < 3) {
+                        LogBus.log("双击悬浮球：键盘节点未就绪（第${readTry + 1}次），90ms 后重读")
+                        Thread.sleep(90)
+                        if (imeRect() == null) break
+                    }
                 }
                 if (targets.isEmpty()) {
                     if (round == 0) {
@@ -631,6 +648,41 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
         w.getBoundsInScreen(r)
         if (r.width() > 0 && r.height() > 0) r else null
     }.getOrNull()
+
+    /**
+     * v1.92：等键盘拉起/收起动画真正结束。
+     * 从点击输入框时刻 tTap 起至少等 minElapsedMs，并且持续 25ms 轮询 IME 窗口区域：
+     * 区域高度足够（≥屏高 18%）且连续 70ms 不变，才认为动画结束并返回耗时(ms)；超时返回 -1。
+     * 旧版固定 360ms 从 tTap 起算，但实际弹键盘在点击后 60~270ms 才开始，冷键盘动画结束时已 >420ms。
+     */
+    private fun waitImeSettled(tTap: Long, minElapsedMs: Long, timeoutMs: Long): Long {
+        val deadline = tTap + timeoutMs
+        val screenH = realScreenSize().second
+        val minH = (screenH * 0.18f).toInt()
+        val maxTop = (screenH * 0.82f).toInt()
+        var last: Rect? = null
+        var stableSince = 0L
+        while (true) {
+            val now = SystemClock.uptimeMillis()
+            if (now >= deadline) return -1L
+            val r = imeRect()
+            // v1.92 实测：动画途中 IME 窗口 bounds 会滑到屏幕下方（如 top=2659、bottom=3610），
+            // 不能只判断高度，必须确认键盘主体已经进入屏幕（top 在上部 82% 以内）。
+            if (r != null && r.height() >= minH && r.top >= 0 && r.top <= maxTop) {
+                val prev = last
+                if (prev == null || kotlin.math.abs(r.top - prev.top) > 2 || kotlin.math.abs(r.bottom - prev.bottom) > 2) {
+                    last = Rect(r)
+                    stableSince = now
+                } else if (now - tTap >= minElapsedMs && now - stableSince >= 70L) {
+                    return now - tTap
+                }
+            } else {
+                last = null
+                stableSince = 0L
+            }
+            Thread.sleep(25)
+        }
+    }
 
     /** 点到错误键后把输入框内容写回关键词，并确认写入成功。 */
     private fun restoreInputText(
