@@ -229,7 +229,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="开启悬浮球后，复制取件码，双击悬浮球即可自动粘贴并点搜索，马上查件。"
+                        android:text="在核对页点击姓名复制后，切回行者待取件页面，双击悬浮球即可快速粘贴并搜索该订单。"
                         android:textColor="?attr/textSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
