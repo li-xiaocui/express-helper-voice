@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 图文导览：一键识别清单归类 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="52dp"
+    android:height="52dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <path
+        android:fillColor="?attr/iconBg"
+        android:pathData="M24,2C11.85,2 2,11.85 2,24s9.85,22 22,22 22,-9.85 22,-22S36.15,2 24,2z" />
+
+    <!-- 清单卡片 -->
+    <path
+        android:fillColor="?attr/iconFg"
+        android:pathData="M14,12h20c1.1,0 2,0.9 2,2v20c0,1.1 -0.9,2 -2,2H14c-1.1,0 -2,-0.9 -2,-2V14c0,-1.1 0.9,-2 2,-2z"
+        android:fillAlpha="0.22" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M14,12h20c1.1,0 2,0.9 2,2v20c0,1.1 -0.9,2 -2,2H14c-1.1,0 -2,-0.9 -2,-2V14c0,-1.1 0.9,-2 2,-2z"
+        android:strokeColor="?attr/iconFg"
+        android:strokeWidth="2" />
+
+    <!-- 行条 -->
+    <path
+        android:fillColor="?attr/iconFg"
+        android:pathData="M17,18h10v2.4H17zM17,23h14v2.4H17zM17,28h8v2.4H17z" />
+
+    <!-- 对勾 -->
+    <path
+        android:fillColor="?attr/accentBright"
+        android:pathData="M30.2,29.2l2.2,2.2 5.2,-5.2 2,2 -7.2,7.2 -4.2,-4.2z" />
+</vector>

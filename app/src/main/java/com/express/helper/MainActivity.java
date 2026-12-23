@@ -272,13 +272,38 @@ public class MainActivity extends ExpandableListActivity {
     }
 
     /** v1.81：隐私政策同意后（或已同意用户）才加载清单与引导弹窗。 */
+    private static final int REQ_FEATURE_GUIDE = 1001;
+
     private void loadAfterConsent() {
         registerDone();
         reload();
+        // v1.93：安装后首次打开先展示图文功能导览（隐私政策之后），
+        // 导览关闭后 onActivityResult 再提示无障碍；当天不再叠每日文字说明。
+        if (!"1".equals(Store.getPref(this, "featureGuideShown", "0"))) {
+            introDialogShowing = true; // 导览期间不弹无障碍
+            try {
+                startActivityForResult(new Intent(this, GuideActivity.class), REQ_FEATURE_GUIDE);
+            } catch (Exception e) {
+                introDialogShowing = false;
+                Store.log(this, "打开功能导览失败: " + e.getMessage());
+                checkAccessibility();
+            }
+            if (countdownEnabled()) startCountdown();
+            return;
+        }
         // 先弹使用说明；说明显示期间不叠加无障碍权限弹窗，由说明关闭后触发 checkAccessibility()
         showIntro(this, false);
         if (!introDialogShowing) checkAccessibility();
         if (countdownEnabled()) startCountdown();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FEATURE_GUIDE) {
+            // 导览结束；无障碍提示交给随后的 onResume（避免连弹两个弹窗）
+            introDialogShowing = false;
+        }
     }
 
     /** 每天首次启动弹出说明；永久关闭后直到卸载重装才再弹；force=true 为设置页手动查看。 */

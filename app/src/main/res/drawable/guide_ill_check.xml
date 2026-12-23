@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 图文导览：核对与取件管理 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="52dp"
+    android:height="52dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <path
+        android:fillColor="?attr/iconBg"
+        android:pathData="M24,2C11.85,2 2,11.85 2,24s9.85,22 22,22 22,-9.85 22,-22S36.15,2 24,2z" />
+
+    <!-- 盾牌 -->
+    <path
+        android:fillColor="?attr/iconFg"
+        android:fillAlpha="0.22"
+        android:pathData="M24,10l12,4.5v8.2c0,7.2 -4.9,13.1 -12,15.3 -7.1,-2.2 -12,-8.1 -12,-15.3v-8.2z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M24,10l12,4.5v8.2c0,7.2 -4.9,13.1 -12,15.3 -7.1,-2.2 -12,-8.1 -12,-15.3v-8.2z"
+        android:strokeColor="?attr/iconFg"
+        android:strokeWidth="2" />
+
+    <!-- 对勾 -->
+    <path
+        android:fillColor="?attr/accentBright"
+        android:pathData="M17.5,24.2l4.6,4.6 9.4,-9.4 2.2,2.2 -11.6,11.6 -6.8,-6.8z" />
+</vector>

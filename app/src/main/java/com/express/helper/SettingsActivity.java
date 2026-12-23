@@ -163,6 +163,11 @@ public class SettingsActivity extends Activity {
                 MainActivity.showIntro(SettingsActivity.this, true);
             }
         });
+        findViewById(R.id.btnShowGuide).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, GuideActivity.class));
+            }
+        });
         findViewById(R.id.btnRaw).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 startActivity(new Intent(SettingsActivity.this, RawActivity.class));

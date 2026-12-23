@@ -29,6 +29,14 @@ public class PrivacyActivity extends Activity {
 
         TextView body = findViewById(R.id.tvPrivacyBody);
         if (body != null) body.setText(loadPolicy());
+
+        // v1.93：隐私政策页面底部衔接图文功能导览
+        View guide = findViewById(R.id.btnPrivacyGuide);
+        if (guide != null) guide.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                startActivity(new android.content.Intent(PrivacyActivity.this, GuideActivity.class));
+            }
+        });
     }
 
     private String loadPolicy() {

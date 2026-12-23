@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 图文导览：语音识别取件码（圆底 + 麦克风 + 声波） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="52dp"
+    android:height="52dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <path
+        android:fillColor="?attr/iconBg"
+        android:pathData="M24,2C11.85,2 2,11.85 2,24s9.85,22 22,22 22,-9.85 22,-22S36.15,2 24,2z" />
+
+    <!-- 麦克风 -->
+    <path
+        android:fillColor="?attr/iconFg"
+        android:pathData="M24,13c-1.9,0 -3.4,1.5 -3.4,3.4v6.2c0,1.9 1.5,3.4 3.4,3.4s3.4,-1.5 3.4,-3.4v-6.2c0,-1.9 -1.5,-3.4 -3.4,-3.4z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M16.8,22.4c0,4 3.2,7.2 7.2,7.2s7.2,-3.2 7.2,-7.2"
+        android:strokeColor="?attr/iconFg"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M24,29.6v3.2M20.4,33.2h7.2"
+        android:strokeColor="?attr/iconFg"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+
+    <!-- 声波 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M33.2,18.2c1.8,1.8 1.8,5.8 0,7.6"
+        android:strokeColor="?attr/accentBright"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M36.4,15.2c3.4,3.4 3.4,9.2 0,12.6"
+        android:strokeColor="?attr/accentBright"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M14.8,18.2c-1.8,1.8 -1.8,5.8 0,7.6"
+        android:strokeColor="?attr/accentBright"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+</vector>

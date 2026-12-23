@@ -42,14 +42,57 @@
         android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingBottom="24dp">
-        <TextView
-            android:id="@+id/tvPrivacyBody"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:lineSpacingExtra="4dp"
-            android:padding="16dp"
-            android:textColor="?attr/textSecondary"
-            android:textIsSelectable="true"
-            android:textSize="13sp" />
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tvPrivacyBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="4dp"
+                android:padding="16dp"
+                android:textColor="?attr/textSecondary"
+                android:textIsSelectable="true"
+                android:textSize="13sp" />
+
+            <!-- v1.93：隐私政策之后的图文功能导览入口 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="接下来了解软件"
+                    android:textColor="?attr/textPrimary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="主要功能与简要使用方法，图文一览。"
+                    android:textColor="?attr/textMuted"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnPrivacyGuide"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/selector_btn_primary"
+                    android:text="查看主要功能图文介绍 ›"
+                    android:textColor="?attr/onPrimary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
     </ScrollView>
 </LinearLayout>

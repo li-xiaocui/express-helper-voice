@@ -54,6 +54,11 @@
             android:name=".PrivacyActivity"
             android:exported="false"
             android:label="隐私政策与合规说明" />
+        <!-- v1.93：图文功能导览（隐私政策之后 / 安装后首次打开） -->
+        <activity
+            android:name=".GuideActivity"
+            android:exported="false"
+            android:label="主要功能" />
 
         <provider
             android:name=".LogFileProvider"
