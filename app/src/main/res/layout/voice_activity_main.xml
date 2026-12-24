@@ -343,6 +343,7 @@
                             android:textStyle="bold"
                             android:textColor="#FFFFFF" />
                         <TextView
+                            android:id="@+id/tvStep1Hint"
                             android:tag="secondary"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -410,7 +411,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:gravity="center"
-                    android:text="不使用时请停止监听，释放麦克风与录屏授权"
+                    android:text="不使用时请停止监听，释放麦克风"
                     android:textSize="11sp"
                     android:textColor="#7A757F" />
             </LinearLayout>

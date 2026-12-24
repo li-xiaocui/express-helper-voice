@@ -277,23 +277,20 @@ public class MainActivity extends ExpandableListActivity {
     private void loadAfterConsent() {
         registerDone();
         reload();
-        // v1.93：安装后首次打开先展示图文功能导览（隐私政策之后），
-        // 导览关闭后 onActivityResult 再提示无障碍；当天不再叠每日文字说明。
+        // v1.93：安装后首次打开先展示图文功能导览（隐私政策之后），当天不再叠每日文字说明。
+        // v1.94：启动时不再自动弹“需要先开启无障碍权限”，统一在点“开始识别”时检测。
         if (!"1".equals(Store.getPref(this, "featureGuideShown", "0"))) {
-            introDialogShowing = true; // 导览期间不弹无障碍
+            introDialogShowing = true;
             try {
                 startActivityForResult(new Intent(this, GuideActivity.class), REQ_FEATURE_GUIDE);
             } catch (Exception e) {
                 introDialogShowing = false;
                 Store.log(this, "打开功能导览失败: " + e.getMessage());
-                checkAccessibility();
             }
             if (countdownEnabled()) startCountdown();
             return;
         }
-        // 先弹使用说明；说明显示期间不叠加无障碍权限弹窗，由说明关闭后触发 checkAccessibility()
         showIntro(this, false);
-        if (!introDialogShowing) checkAccessibility();
         if (countdownEnabled()) startCountdown();
     }
 
@@ -301,7 +298,7 @@ public class MainActivity extends ExpandableListActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_FEATURE_GUIDE) {
-            // 导览结束；无障碍提示交给随后的 onResume（避免连弹两个弹窗）
+            // 导览结束（无障碍提示改为在点“开始识别”时按需弹出，返回时不再主动弹窗）
             introDialogShowing = false;
         }
     }
@@ -342,8 +339,6 @@ public class MainActivity extends ExpandableListActivity {
                 Store.setPref(a, "introShownDay", shownDay);
                 introDialogShowing = false;
                 dlg.dismiss();
-                // 说明看完后再提示无障碍权限，避免两个弹窗叠加。
-                if (a instanceof MainActivity) ((MainActivity) a).checkAccessibility();
             }
         });
         introDialogShowing = true;
@@ -362,7 +357,8 @@ public class MainActivity extends ExpandableListActivity {
         if (!Privacy.isAgreed(this)) return;
         registerDone();
         reload();
-        checkAccessibility();
+        // v1.94：不在启动/每次 onResume 自动弹“需要先开启无障碍权限”——
+        // 统一改为点“开始识别”时检测：未开启则弹说明弹窗（点击“去开启”即关闭并跳转设置）。
         if (countdownEnabled()) startCountdown();
         // v1.45：页面校验失败后服务会把本页拉回前台，这里弹"页面不对"提示。
         Intent in = getIntent();
@@ -376,27 +372,31 @@ public class MainActivity extends ExpandableListActivity {
 
     /** v1.54：说明弹窗显示期间先不弹权限提示，避免两个弹窗叠在一起。 */
     private static boolean introDialogShowing = false;
+    /** v1.94：当前正在显示的无障碍权限弹窗，防止重复叠加。 */
+    private AlertDialog accessibilityDialog;
 
     void checkAccessibility() {
         if (introDialogShowing) return;
-        if (!Store.isServiceEnabled(this)) {
-            // v1.24：频繁前后台切换时，onResume 可能在 Activity 正在结束时才回调；
-            // 此时 show() 会抛 BadTokenException 直接把 App 弄崩（设置页显示“无法运行”）。
-            if (isFinishing() || isDestroyed()) return;
-            try {
-                new AlertDialog.Builder(this)
-                        .setTitle("需要先开启无障碍权限")
-                        .setMessage("软件要靠这个权限读取圆通“行者”APP的屏幕并自动上滑。请在接下来的系统设置里找到“取件助手”，把它打开。\n\n这是本地功能，不会上传任何数据。")
-                        .setPositiveButton("去开启", new DialogInterface.OnClickListener() {
-                            @Override public void onClick(DialogInterface d, int which) {
-                                startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                            }
-                        })
-                        .setNegativeButton("稍后", null)
-                        .show();
-            } catch (Exception e) {
-                Store.log(this, "权限提示弹窗异常（已忽略）: " + e.getMessage());
-            }
+        if (Store.isServiceEnabled(this)) return;
+        // v1.24：频繁前后台切换时，onResume 可能在 Activity 正在结束时才回调；
+        // 此时 show() 会抛 BadTokenException 直接把 App 弄崩（设置页显示“无法运行”）。
+        if (isFinishing() || isDestroyed()) return;
+        if (accessibilityDialog != null && accessibilityDialog.isShowing()) return;
+        try {
+            accessibilityDialog = new AlertDialog.Builder(this)
+                    .setTitle("需要先开启无障碍权限")
+                    .setMessage("软件要靠这个权限读取圆通“行者”APP的屏幕并自动上滑。请在接下来的系统设置里找到“取件助手”，把它打开。\n\n这是本地功能，不会上传任何数据。")
+                    .setPositiveButton("去开启", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int which) {
+                            // v1.94：点击后立即关闭弹窗，从系统设置返回时不再残留/重复弹出
+                            d.dismiss();
+                            startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                        }
+                    })
+                    .setNegativeButton("稍后", null)
+                    .show();
+        } catch (Exception e) {
+            Store.log(this, "权限提示弹窗异常（已忽略）: " + e.getMessage());
         }
     }
 
@@ -408,7 +408,8 @@ public class MainActivity extends ExpandableListActivity {
             return;
         }
         if (!Store.isServiceEnabled(this)) {
-            Toast.makeText(this, "请先开启无障碍权限", Toast.LENGTH_LONG).show();
+            // v1.94：点“开始识别”时再检查无障碍；未开启则弹出可跳转设置的说明弹窗
+            checkAccessibility();
             return;
         }
         final Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);

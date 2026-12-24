@@ -49,6 +49,10 @@ class MainActivity : Activity() {
     private val settings by lazy { SettingsStore(this) }
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
+    /** v1.94：Android 11+ 用无障碍直截图，不再需要 MediaProjection 录屏授权；旧系统才走录屏授权。 */
+    private val needsProjection: Boolean
+        get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+
     /** v2.9：正在下载的模型 -> (进度条, 百分比文字, 下载按钮)，用于实时刷新 */
     private val downloadViews = mutableMapOf<String, Triple<ProgressBar, TextView, Button>>()
 
@@ -145,6 +149,16 @@ class MainActivity : Activity() {
             finish()
         }
         findViewById<Button>(R.id.btnToggle).setOnClickListener { toggleService() }
+        // v1.94：长按直接停止监听（录屏授权被系统收回、按钮变成“重新授权录屏”时也能停止）
+        findViewById<Button>(R.id.btnToggle).setOnLongClickListener {
+            if (isServiceRunning()) {
+                stopService(Intent(this, ListenService::class.java))
+                Toast.makeText(this, "已停止监听", Toast.LENGTH_SHORT).show()
+                updateStatus()
+                mainHandler.postDelayed({ if (!isFinishing && !isDestroyed) updateStatus() }, 450)
+                true
+            } else false
+        }
 
         // v1.76：首页信息卡片交互——有问题的项点一下直接去处理
         findViewById<View>(R.id.btnGoSettings).setOnClickListener { switchTab(2) }
@@ -154,6 +168,9 @@ class MainActivity : Activity() {
         }
         findViewById<View>(R.id.chipProjection).setOnClickListener {
             when {
+                !needsProjection -> Toast.makeText(
+                    this, "Android 11+ 使用系统无障碍直接截图，无需录屏授权", Toast.LENGTH_SHORT
+                ).show()
                 isServiceRunning() && !ProjectionStore.authorized -> requestProjectionPermission()
                 ProjectionStore.authorized -> Toast.makeText(this, "录屏授权正常", Toast.LENGTH_SHORT).show()
                 else -> Toast.makeText(this, "开启语音监听时系统会自动弹出录屏授权", Toast.LENGTH_SHORT).show()
@@ -255,7 +272,8 @@ class MainActivity : Activity() {
             "1. 无障碍权限与取件清单共用，只要取件清单那边已开启，这里无需再开\n" +
             "2. 到“设置”页选语音引擎：离线模型（推荐，需下载模型、不弹授权框）或系统引擎（小爱，首次要点授权同意）\n" +
             "3. 选离线模型时，到“模型”页下载一个模型；选系统引擎无需下载\n" +
-            "4. 点“开启语音监听”并在弹窗授予屏幕录制权限，说完 4 位数字稍停顿即可",
+            "4. " + (if (needsProjection) "点“开启语音监听”并在弹窗授予屏幕录制权限" else "点“开启语音监听”（Android 11+ 使用系统无障碍直接截图，无需录屏授权）") +
+            "，说完 4 位数字稍停顿即可",
             13f, theme.textSecondary
         )
         addLine("三、注意事项", 14f, theme.primary, bold = true, top = 14)
@@ -445,8 +463,8 @@ class MainActivity : Activity() {
 
     private fun toggleService() {
         if (isServiceRunning()) {
-            if (!ProjectionStore.authorized) {
-                // 服务还在，但屏幕授权被系统收回：重新授权即可，不必重启服务
+            if (needsProjection && !ProjectionStore.authorized) {
+                // 旧系统（Android 10 及以下）：服务还在但屏幕授权被系统收回，重新授权即可
                 requestProjectionPermission()
                 return
             }
@@ -496,7 +514,22 @@ class MainActivity : Activity() {
                 Toast.LENGTH_LONG
             ).show()
         }
-        requestProjectionPermission()
+        if (needsProjection) {
+            requestProjectionPermission()
+        } else {
+            // v1.94：Android 11+ 无需录屏授权，直接开启监听
+            startListenService(null)
+        }
+    }
+
+    /** v1.94：启动语音监听前台服务；旧系统把录屏授权结果一并交给服务创建 MediaProjection。 */
+    private fun startListenService(projectionResult: Intent?) {
+        saveSettings()
+        val i = Intent(this, ListenService::class.java)
+        if (projectionResult != null) i.putExtra(ListenService.EXTRA_PROJECTION_RESULT, projectionResult)
+        startService(i)
+        Toast.makeText(this, "正在开启监听…", Toast.LENGTH_SHORT).show()
+        mainHandler.postDelayed({ if (!isFinishing && !isDestroyed) updateStatus() }, 500)
     }
 
     /** 渲染可选择的识别模型列表：每个条目标注体积与实测数字识别率 */
@@ -823,7 +856,7 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_PERMISSIONS) {
             if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-                requestProjectionPermission()
+                if (needsProjection) requestProjectionPermission() else startListenService(null)
             } else {
                 Toast.makeText(this, "需要麦克风和通知权限才能运行", Toast.LENGTH_LONG).show()
             }
@@ -835,13 +868,8 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQ_PROJECTION) {
             if (resultCode == RESULT_OK && data != null) {
-                saveSettings()
                 // 前台服务启动后才能创建 MediaProjection，因此把授权结果交给服务处理
-                startService(Intent(this, ListenService::class.java).apply {
-                    putExtra(ListenService.EXTRA_PROJECTION_RESULT, data)
-                })
-                Toast.makeText(this, "正在开启监听…", Toast.LENGTH_SHORT).show()
-                mainHandler.postDelayed({ updateStatus() }, 500)
+                startListenService(data)
             } else {
                 Toast.makeText(this, "未获得屏幕捕捉授权", Toast.LENGTH_LONG).show()
                 updateStatus()
@@ -885,7 +913,8 @@ class MainActivity : Activity() {
         val theme = currentTheme
         val running = isServiceRunning()
         val access = isAccessibilityEnabled()
-        val projection = ProjectionStore.authorized
+        // v1.94：Android 11+ 使用无障碍直截图，截图能力等同“无障碍已开”，不再依赖录屏授权
+        val projection = if (needsProjection) ProjectionStore.authorized else access
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val overlay = Settings.canDrawOverlays(this)
 
@@ -894,7 +923,8 @@ class MainActivity : Activity() {
         statusText.setTextColor(if (running) theme.success else theme.textPrimary)
         findViewById<TextView>(R.id.tvStatusSub).text = when {
             running && projection -> "正在听，请直接说出 4 位取件码"
-            running -> "录屏授权被系统收回了，点下方“录屏”重新授权"
+            running -> if (needsProjection) "录屏授权被系统收回了，点下方按钮重新授权；长按按钮可停止"
+                else "无障碍权限被关闭了，请重新开启；长按按钮可停止"
             else -> "点下方按钮开启，说取件码自动填码并打印"
         }
 
@@ -916,15 +946,36 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.statusDot).background =
             ThemeManager.rounded(if (running) theme.success else theme.textSecondary, 100)
 
-        // 四个准备项
+        // 准备项（v1.94：Android 11+ 用无障碍直截图，无需录屏授权，隐藏“录屏”chip）
         styleChip(R.id.chipAccess, "无障碍", access, theme)
-        styleChip(R.id.chipProjection, "录屏", projection, theme)
+        val chipProjection = findViewById<View>(R.id.chipProjection)
+        if (chipProjection != null) {
+            if (needsProjection) {
+                chipProjection.visibility = View.VISIBLE
+                styleChip(R.id.chipProjection, "录屏", projection, theme)
+            } else {
+                chipProjection.visibility = View.GONE
+            }
+        }
         styleChip(R.id.chipMic, "麦克风", mic, theme)
         styleChip(R.id.chipOverlay, "悬浮球", overlay, theme)
 
+        // 引导第 1 步说明（Android 11+ 不再弹录屏授权，文案同步）
+        findViewById<TextView>(R.id.tvStep1Hint)?.let { hint ->
+            hint.text = if (needsProjection)
+                "点上方按钮开启监听，系统弹窗里点“开始录制”"
+            else
+                "点上方按钮开启监听（Android 11+ 无需录屏授权）"
+        }
+
         // 主按钮：未启动=实心主色；监听中=柔和"停止"态
+        // v1.94：录屏授权被收回时按钮文案改为“重新授权录屏”，与实际点击行为一致
         findViewById<Button>(R.id.btnToggle).apply {
-            text = if (running) "停止语音监听" else "开启语音监听"
+            text = when {
+                !running -> "开启语音监听"
+                needsProjection && !projection -> "重新授权录屏"
+                else -> "停止语音监听"
+            }
             isEnabled = true
             if (running) {
                 setTextColor(theme.primary)

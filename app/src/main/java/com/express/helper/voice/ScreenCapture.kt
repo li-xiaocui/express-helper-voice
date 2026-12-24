@@ -8,6 +8,7 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.Image
 import android.media.ImageReader
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -32,6 +33,13 @@ object ScreenCapture {
 
     /** 可在任意线程调用；实际抓图在专用线程完成。 */
     fun capture(context: Context): Bitmap? {
+        // v1.94：Android 11+ 优先用无障碍服务直截图（系统 API），不依赖 MediaProjection
+        // 录屏授权 —— 锁屏/解锁后录屏授权被系统收回也不会再导致截图失效，也无需弹授权框。
+        // 旧系统（API<30）或无障碍截图失败时，回退 MediaProjection 方式。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val a11y = runCatching { PickAccessService.takeAccessibilityScreenshot() }.getOrNull()
+            if (a11y != null) return a11y
+        }
         val latch = CountDownLatch(1)
         var result: Bitmap? = null
         handler.post {

@@ -30,12 +30,19 @@ class ListenService : Service() {
     override fun onCreate() {
         super.onCreate()
         try {
+            // v1.94：Android 11+ 用无障碍直截图，不再需要录屏授权，前台服务不再声明录屏类型；
+            // 旧系统（API<30）仍走 MediaProjection 截图，保留 mediaProjection 类型。
+            val fgsTypes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            } else {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+            }
             ServiceCompat.startForeground(
                 this,
                 1001,
                 buildNotification(),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                fgsTypes
             )
         } catch (e: Exception) {
             LogBus.log("启动前台服务失败：${e.message}")

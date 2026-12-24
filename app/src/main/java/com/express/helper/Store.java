@@ -243,11 +243,15 @@ public final class Store {
             String flat = Settings.Secure.getString(c.getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
             if (TextUtils.isEmpty(flat)) return false;
-            String[] parts = flat.split(":");
-            String full = c.getPackageName() + "/" + CaptureService.class.getName();
-            String shortForm = c.getPackageName() + "/.CaptureService";
-            for (String p : parts) {
-                if (p.equalsIgnoreCase(full) || p.equalsIgnoreCase(shortForm)) return true;
+            // v1.94：兼容不同 ROM 的写法（全类名 / 简写 .CaptureService / 大小写差异），
+            // 与语音页 isAccessibilityEnabled 的匹配口径保持一致，避免明明已开启却判定未开启。
+            String pkg = c.getPackageName();
+            String full = CaptureService.class.getName();
+            for (String raw : flat.split(":")) {
+                String p = raw.trim();
+                if (p.length() == 0) continue;
+                if (!p.toLowerCase(java.util.Locale.ROOT).startsWith(pkg.toLowerCase(java.util.Locale.ROOT))) continue;
+                if (p.endsWith("/" + full) || p.endsWith(".CaptureService")) return true;
             }
         } catch (Throwable t) {
             return false;

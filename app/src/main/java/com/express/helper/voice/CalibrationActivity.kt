@@ -4,6 +4,7 @@ import com.express.helper.R
 
 import android.app.Activity
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -45,8 +46,19 @@ class CalibrationActivity : Activity() {
     }
 
     private fun recapture() {
-        if (!ProjectionStore.authorized) {
-            Toast.makeText(this, "请先在主界面开启语音监听并完成屏幕授权", Toast.LENGTH_LONG).show()
+        // v1.94：Android 11+ 用无障碍直截图，不再依赖录屏授权
+        val canShot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            PickAccessService.canTakeAccessibilityScreenshot()
+        } else {
+            ProjectionStore.authorized
+        }
+        if (!canShot) {
+            Toast.makeText(
+                this,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "请先开启无障碍权限并保持语音监听页可用"
+                else "请先在主界面开启语音监听并完成屏幕授权",
+                Toast.LENGTH_LONG
+            ).show()
             progress.visibility = View.GONE
             return
         }

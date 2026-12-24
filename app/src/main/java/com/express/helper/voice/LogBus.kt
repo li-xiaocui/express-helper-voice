@@ -1,5 +1,6 @@
 package com.express.helper.voice
 
+import android.content.Context
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -17,6 +18,17 @@ object LogBus {
     private val listeners = CopyOnWriteArrayList<(String) -> Unit>()
     private val history = ArrayDeque<String>()
 
+    /**
+     * v1.94：内存日志同时落盘到当日日志文件（Store.log）。
+     * 旧版只在内存里保留最近 200 条，进程被杀 / 重启后语音识别、播报的详细日志全丢，
+     * 用户反馈“听不到说话 / 没反应”时无法事后排查（主日志里只有耗时摘要）。
+     */
+    @Volatile private var appContext: Context? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
     fun log(message: String) {
         val line = "${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())}  $message"
         synchronized(history) {
@@ -24,6 +36,7 @@ object LogBus {
             while (history.size > 200) history.removeFirst()
         }
         listeners.forEach { runCatching { it(line) } }
+        appContext?.let { ctx -> runCatching { com.express.helper.Store.log(ctx, message) } }
     }
 
     fun snapshot(): String = synchronized(history) { history.joinToString("\n") }

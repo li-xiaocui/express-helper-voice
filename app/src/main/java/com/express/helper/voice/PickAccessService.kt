@@ -4,6 +4,7 @@ import com.express.helper.FloatBall
 import com.express.helper.R
 import com.express.helper.Store
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.ClipboardManager
@@ -72,6 +73,25 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
             } finally {
                 floatPasteRunning.set(false)
             }
+        }
+
+        /** v1.94：当前是否可用无障碍直截图（Android 11+ 且无障碍服务已连接、声明 canTakeScreenshot）。 */
+        @JvmStatic
+        fun canTakeAccessibilityScreenshot(): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+            val inst = instance ?: return false
+            return runCatching {
+                (inst.svc.serviceInfo?.capabilities ?: 0) and
+                    AccessibilityServiceInfo.CAPABILITY_CAN_TAKE_SCREENSHOT != 0
+            }.getOrDefault(false)
+        }
+
+        /** v1.94：无障碍直截图（不依赖 MediaProjection 录屏授权）；需在非主线程调用，失败返回 null。 */
+        @JvmStatic
+        fun takeAccessibilityScreenshot(): android.graphics.Bitmap? {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+            val inst = instance ?: return null
+            return inst.captureScreenshot()
         }
 
         /** v3.8.1：onServiceConnected 会被系统反复调用，用上次能力状态去重，避免刷屏 */
@@ -227,6 +247,29 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                             val st = SettingsStore(svc)
                             fillClipboardToSearch(true, st.inputId, st.searchText, st.targetPackage).toString()
                         }
+                        // v1.94：调试驱动——无障碍手势点击坐标（adb input 被 MIUI 拦截时替代）
+                        "tap" -> {
+                            val x = intent.getIntExtra("x", -1)
+                            val y = intent.getIntExtra("y", -1)
+                            if (x < 0 || y < 0) "bad-xy" else "tap=$x,$y:${tapAt(x, y)}"
+                        }
+                        // v1.94：调试驱动——直接启停语音监听服务（无需 UI 点击）
+                        "startlisten" -> {
+                            runCatching {
+                                svc.startService(android.content.Intent(svc, ListenService::class.java))
+                            }.fold({ "started" }, { "err:${it.message}" })
+                        }
+                        "stoplisten" -> {
+                            runCatching {
+                                svc.stopService(android.content.Intent(svc, ListenService::class.java))
+                            }.fold({ "stopped" }, { "err:${it.message}" })
+                        }
+                        // v1.94：调试驱动——锁定屏幕（测锁屏/解锁后截图是否仍可用）
+                        "lockscreen" -> svc.performGlobalAction(
+                            AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN
+                        ).toString()
+                        // v1.94：测试无障碍服务截图（API 30+，不依赖 MediaProjection 录屏授权）
+                        "shot" -> debugAccessibilityShot()
                         // 走一遍完整流水线（语音→填码→下拉→OCR→播报/点击），用于免语音自测
                         "run" -> {
                             val automation = ListenService.runningAutomation
@@ -257,6 +300,73 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
         }
     }
 
+    /**
+     * v1.94：无障碍直截图（API 30+）。不依赖 MediaProjection 录屏授权，
+     * 因此不会出现“锁屏解锁后录屏授权被系统收回、需要重新弹窗授权”的问题。
+     * 必须在非主线程调用（内部把调用 post 到主线程并等待回调）。
+     */
+    private fun captureScreenshot(): android.graphics.Bitmap? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var out: android.graphics.Bitmap? = null
+        val mainH = android.os.Handler(android.os.Looper.getMainLooper())
+        mainH.post {
+            try {
+                svc.takeScreenshot(
+                    android.view.Display.DEFAULT_DISPLAY,
+                    svc.mainExecutor,
+                    object : AccessibilityService.TakeScreenshotCallback {
+                        override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
+                            try {
+                                val hw = screenshot.hardwareBuffer
+                                try {
+                                    val wrapped = android.graphics.Bitmap.wrapHardwareBuffer(
+                                        hw, screenshot.colorSpace
+                                    )
+                                    if (wrapped != null) {
+                                        out = wrapped.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                                        wrapped.recycle()
+                                    }
+                                } finally {
+                                    runCatching { hw.close() }
+                                }
+                            } catch (e: Throwable) {
+                                LogBus.log("无障碍截图解码失败：${e.message}")
+                            } finally {
+                                latch.countDown()
+                            }
+                        }
+
+                        override fun onFailure(errorCode: Int) {
+                            LogBus.log("无障碍截图失败：错误码 $errorCode")
+                            latch.countDown()
+                        }
+                    }
+                )
+            } catch (e: Throwable) {
+                LogBus.log("无障碍截图调用异常：${e.message}")
+                latch.countDown()
+            }
+        }
+        if (!latch.await(2, java.util.concurrent.TimeUnit.SECONDS)) {
+            LogBus.log("无障碍截图超时")
+            return null
+        }
+        return out
+    }
+
+    /** debug：验证无障碍截图能力（cmd=shot） */
+    private fun debugAccessibilityShot(): String {
+        val t0 = SystemClock.uptimeMillis()
+        val caps = runCatching { svc.serviceInfo?.capabilities ?: 0 }.getOrDefault(0)
+        val canCap = (caps and AccessibilityServiceInfo.CAPABILITY_CAN_TAKE_SCREENSHOT) != 0
+        val bmp = captureScreenshot()
+        val ms = SystemClock.uptimeMillis() - t0
+        val msg = "caps=$caps canCap=$canCap bitmap=${if (bmp == null) "null" else "${bmp.width}x${bmp.height}"} ${ms}ms"
+        LogBus.log("无障碍截图测试：$msg")
+        return msg
+    }
+
     /** 填入 4 位数字并点击搜索按钮 */
     fun fillAndSearch(
         code: String,
@@ -273,7 +383,6 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
         fun flushMarks(result: String) {
             val line = "语音耗时[$result]：$marks"
             LogBus.log(line)
-            Store.log(svc, line)
         }
         val roots = allRoots()
         val nodes = mutableListOf<AccessibilityNodeInfo>()
@@ -347,7 +456,6 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
         fun flushMarks() {
             val line = "双击耗时${if (autoSearch) "[自动]" else "[手动]"}：$marks"
             LogBus.log(line)
-            Store.log(svc, line)
         }
         try {
             val cur = findTopInput(inputId, targetPackage)

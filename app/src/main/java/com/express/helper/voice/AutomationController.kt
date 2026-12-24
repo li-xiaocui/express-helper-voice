@@ -64,7 +64,6 @@ class AutomationController(context: Context) {
             val line = "语音耗时[$result]：填码搜索 ${fillMs}ms 等待 ${settings.searchDelayMs}ms" +
                 " 判读 ${readMs}ms 点击 ${clickMs}ms 合计 ${android.os.SystemClock.uptimeMillis() - t0}ms"
             LogBus.log(line)
-            runCatching { com.express.helper.Store.log(app, line) }
         }
         val service = PickAccessService.instance
         if (service == null) {
