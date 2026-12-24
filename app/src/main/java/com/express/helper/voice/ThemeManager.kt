@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -182,6 +183,13 @@ object ThemeManager {
                         view.id == R.id.tabBar || view.id == R.id.topBar -> {
                         view.setBackgroundColor(theme.toolbar)
                     }
+                }
+            }
+            // v1.95：底部 tab 栏改为 FrameLayout（内嵌 Tab 行 + 滑动指示条）
+            is FrameLayout -> {
+                val tag = view.tag as? String
+                if (tag == "tabBar" || tag == "toolbar" || view.id == R.id.tabBar) {
+                    view.setBackgroundColor(theme.toolbar)
                 }
             }
         }

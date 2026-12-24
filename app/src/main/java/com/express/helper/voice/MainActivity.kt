@@ -14,6 +14,15 @@ import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ArgbEvaluator
+import android.animation.ValueAnimator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.net.Uri
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -132,13 +141,10 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.tabSettings).setOnClickListener { switchTab(2) }
         findViewById<View>(R.id.tabLog).setOnClickListener { switchTab(3) }
 
-        // 主题切换（设置页三个按钮）
+        // v1.95：界面主题只保留在取件助手「设置」里，语音打印页不再提供主题切换
         // v1.70：语音引擎选择，点击即保存并重绘说明/选中态
         findViewById<Button>(R.id.btnEngineOffline).setOnClickListener { selectEngine(ENGINE_OFFLINE) }
         findViewById<Button>(R.id.btnEngineSystem).setOnClickListener { selectEngine(ENGINE_SYSTEM) }
-        findViewById<Button>(R.id.btnThemeFresh).setOnClickListener { selectTheme(ThemeManager.FRESH) }
-        findViewById<Button>(R.id.btnThemeHyper).setOnClickListener { selectTheme(ThemeManager.HYPER) }
-        findViewById<Button>(R.id.btnThemeDark).setOnClickListener { selectTheme(ThemeManager.DARK) }
 
         // 返回取件助手首页：用 CLEAR_TOP 保证无论从哪进来都能回到首页，
         // 且复用栈中已有的首页实例，不产生重复页面。
@@ -730,9 +736,16 @@ class MainActivity : Activity() {
     // ============ v2.5：主题与分区导航 ============
 
     private var currentTab = 0
+    /** v1.95：首次布局完成前不播放切页动效；同时避免主题重绘时误触发动画 */
+    private var tabInitialized = false
+    /** v1.95：主按钮上次渲染的监听状态，用于检测状态翻转并播放切换动效 */
+    private var toggleShownRunning: Boolean? = null
+    private var toggleMorphAnimator: ValueAnimator? = null
 
     private val currentTheme: Theme
         get() = ThemeManager.byId(settings.themeId)
+
+    private fun dp(v: Float): Float = v * resources.displayMetrics.density
 
     private fun applyTheme() {
         val theme = currentTheme
@@ -746,33 +759,13 @@ class MainActivity : Activity() {
         for (id in listOf(R.id.pageMonitor, R.id.pageModels, R.id.pageSettings, R.id.pageLog)) {
             findViewById<View>(id).setBackgroundColor(theme.background)
         }
-        // 主题按钮选中态
-        for ((id, tid) in listOf(
-            R.id.btnThemeFresh to "fresh",
-            R.id.btnThemeHyper to "hyper",
-            R.id.btnThemeDark to "dark"
-        )) {
-            val btn = findViewById<Button>(id)
-            val on = tid == theme.id
-            btn.background = ThemeManager.rounded(
-                if (on) theme.primary else theme.surface,
-                12,
-                if (on) null else theme.border
-            )
-            btn.setTextColor(if (on) theme.onPrimary else theme.textSecondary)
-        }
+        // 主题按钮已移除（v1.95：主题统一在取件助手「设置」里切换），这里直接跳过
         // 引擎按钮选中态与优缺点说明
         applyEngineUI()
         // 动态视图（模型卡片）按主题重绘，Tab 选中态也要跟随新主题
         renderModels()
         switchTab(currentTab)
         updateStatus()
-    }
-
-    private fun selectTheme(theme: Theme) {
-        settings.themeId = theme.id
-        applyTheme()
-        Toast.makeText(this, "已切换主题：${theme.name}", Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -812,22 +805,85 @@ class MainActivity : Activity() {
     }
 
     private fun switchTab(index: Int) {
+        val prev = currentTab
+        // v1.95：只有真正切换分区时才播动效（首次布局、主题重绘不播）
+        val animate = tabInitialized && index != prev
+        val dir = if (index > prev) 1f else -1f
         currentTab = index
         val pages = listOf(R.id.pageMonitor, R.id.pageModels, R.id.pageSettings, R.id.pageLog)
         val tabs = listOf(R.id.tabMonitor, R.id.tabModels, R.id.tabSettings, R.id.tabLog)
         for (i in pages.indices) {
-            findViewById<View>(pages[i]).visibility = if (i == index) View.VISIBLE else View.GONE
+            val page = findViewById<View>(pages[i])
+            page.animate().cancel()
+            if (i == index) {
+                page.visibility = View.VISIBLE
+                if (animate) {
+                    page.translationX = dir * resources.displayMetrics.widthPixels * 0.14f
+                    page.alpha = 0f
+                    page.animate().translationX(0f).alpha(1f).setDuration(230)
+                        .setInterpolator(DecelerateInterpolator(1.4f)).start()
+                } else {
+                    page.translationX = 0f
+                    page.alpha = 1f
+                }
+            } else {
+                page.visibility = View.GONE
+                page.translationX = 0f
+                page.alpha = 1f
+            }
         }
         val theme = currentTheme
         for (i in tabs.indices) {
             val tab = findViewById<TextView>(tabs[i])
+            tab.animate().cancel()
             if (i == index) {
                 tab.setTextColor(theme.primary)
-                tab.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                tab.typeface = Typeface.DEFAULT_BOLD
+                if (animate) {
+                    tab.scaleX = 0.90f
+                    tab.scaleY = 0.90f
+                    tab.animate().scaleX(1f).scaleY(1f).setDuration(220)
+                        .setInterpolator(OvershootInterpolator(2.2f)).start()
+                } else {
+                    tab.scaleX = 1f
+                    tab.scaleY = 1f
+                }
             } else {
                 tab.setTextColor(theme.textSecondary)
-                tab.typeface = android.graphics.Typeface.DEFAULT
+                tab.typeface = Typeface.DEFAULT
+                tab.scaleX = 1f
+                tab.scaleY = 1f
             }
+        }
+        tabInitialized = true
+        updateTabIndicator(index, animate)
+    }
+
+    /** v1.95：底部选中指示条水平滑动到目标标签下方 */
+    private fun updateTabIndicator(index: Int, animate: Boolean) {
+        val bar = findViewById<View>(R.id.tabBar) ?: return
+        val ind = findViewById<View>(R.id.tabIndicator) ?: return
+        if (bar.width == 0) {
+            // 首次布局尚未完成，等一帧拿到栏宽后再定位
+            bar.post { if (!isFinishing && !isDestroyed) updateTabIndicator(currentTab, false) }
+            return
+        }
+        val theme = currentTheme
+        val tabW = bar.width / 4f
+        val indW = (tabW * 0.34f).toInt().coerceAtLeast(dp(24f).toInt())
+        val lp = ind.layoutParams
+        if (lp.width != indW) {
+            lp.width = indW
+            ind.layoutParams = lp
+        }
+        ind.background = ThemeManager.rounded(theme.primary, dp(2f).toInt())
+        val target = tabW * index + (tabW - indW) / 2f
+        ind.animate().cancel()
+        if (animate && ind.isLaidOut) {
+            ind.animate().translationX(target).setDuration(250)
+                .setInterpolator(DecelerateInterpolator(1.6f)).start()
+        } else {
+            ind.translationX = target
         }
     }
 
@@ -968,22 +1024,22 @@ class MainActivity : Activity() {
                 "点上方按钮开启监听（Android 11+ 无需录屏授权）"
         }
 
-        // 主按钮：未启动=实心主色；监听中=柔和"停止"态
+        // 主按钮：未启动=渐变主色胶囊；监听中=柔和"停止"态
         // v1.94：录屏授权被收回时按钮文案改为“重新授权录屏”，与实际点击行为一致
-        findViewById<Button>(R.id.btnToggle).apply {
-            text = when {
-                !running -> "开启语音监听"
-                needsProjection && !projection -> "重新授权录屏"
-                else -> "停止语音监听"
-            }
-            isEnabled = true
-            if (running) {
-                setTextColor(theme.primary)
-                background = ThemeManager.rounded(theme.surfaceAlt, 28, theme.border)
-            } else {
-                setTextColor(theme.onPrimary)
-                background = ThemeManager.rounded(theme.primary, 28)
-            }
+        // v1.95：状态翻转时播放“缩放弹性 + 配色渐变 + 扩散光环”过渡动效
+        val btn = findViewById<Button>(R.id.btnToggle)
+        btn.text = when {
+            !running -> "开启语音监听"
+            needsProjection && !projection -> "重新授权录屏"
+            else -> "停止语音监听"
+        }
+        btn.isEnabled = true
+        val prevRunning = toggleShownRunning
+        toggleShownRunning = running
+        if (prevRunning != null && prevRunning != running) {
+            animateToggleTransition(btn, prevRunning, running)
+        } else {
+            styleToggle(btn, theme, running)
         }
 
         // 当前配置
@@ -1006,6 +1062,137 @@ class MainActivity : Activity() {
                 setTextColor(theme.onPrimary)
             }
         }
+    }
+
+    // ============ v1.95：主按钮外观与切换动效 ============
+
+    /** 主按钮静态样式：未启动=左右渐变胶囊（主色→强调色）+ 麦克风图标；监听中=柔和描边胶囊 */
+    private fun styleToggle(btn: Button, theme: Theme, running: Boolean) {
+        val radius = dp(29f)
+        val content: Drawable
+        val tint: Int
+        if (running) {
+            val gd = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(theme.surfaceAlt, theme.surfaceAlt))
+            gd.cornerRadius = radius
+            gd.setStroke(dp(1.5f).toInt(), ColorUtils.blendARGB(theme.surface, theme.primary, 0.32f))
+            content = gd
+            tint = theme.primary
+        } else {
+            val gd = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(theme.primary, theme.accent))
+            gd.cornerRadius = radius
+            content = gd
+            tint = theme.onPrimary
+        }
+        val mask = GradientDrawable().apply {
+            setColor(Color.WHITE)
+            cornerRadius = radius
+        }
+        val rippleColor = if (running) ColorUtils.blendARGB(theme.surfaceAlt, theme.primary, 0.16f)
+            else Color.argb(72, 255, 255, 255)
+        btn.background = RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask)
+        btn.setTextColor(tint)
+        btn.elevation = dp(if (running) 1f else 5f)
+        btn.scaleX = 1f
+        btn.scaleY = 1f
+        applyToggleIcon(btn, tint)
+    }
+
+    /** 左侧小麦克风图标，色调跟随按钮文字 */
+    private fun applyToggleIcon(btn: Button, tint: Int) {
+        val d = getDrawable(R.drawable.ic_stat_mic)?.mutate()
+        if (d != null) {
+            d.setTint(tint)
+            val s = dp(20f).toInt()
+            d.setBounds(0, 0, s, s)
+        }
+        btn.setCompoundDrawables(d, null, null, null)
+        btn.compoundDrawablePadding = dp(8f).toInt()
+    }
+
+    /** 点击后状态由 running 翻转为 !running 时的过渡动效：弹性缩放 + 配色渐变 + 扩散光环 */
+    private fun animateToggleTransition(btn: Button, fromRunning: Boolean, toRunning: Boolean) {
+        val theme = currentTheme
+        // 1) 弹性缩放（1 → 0.92 → 1.05 → 1）
+        btn.animate().cancel()
+        btn.scaleX = 1f
+        btn.scaleY = 1f
+        btn.animate().scaleX(0.92f).scaleY(0.92f).setDuration(80)
+            .setInterpolator(DecelerateInterpolator()).withEndAction {
+                if (isFinishing || isDestroyed) return@withEndAction
+                btn.animate().scaleX(1.05f).scaleY(1.05f).setDuration(170)
+                    .setInterpolator(OvershootInterpolator(2.6f)).withEndAction {
+                        if (isFinishing || isDestroyed) return@withEndAction
+                        btn.animate().scaleX(1f).scaleY(1f).setDuration(140)
+                            .setInterpolator(DecelerateInterpolator()).start()
+                    }.start()
+            }.start()
+
+        // 2) 背景配色、文字色、阴影高度逐帧渐变
+        toggleMorphAnimator?.cancel()
+        val c0From = if (fromRunning) theme.surfaceAlt else theme.primary
+        val c1From = if (fromRunning) theme.surfaceAlt else theme.accent
+        val c0To = if (toRunning) theme.surfaceAlt else theme.primary
+        val c1To = if (toRunning) theme.surfaceAlt else theme.accent
+        val strokeCol = ColorUtils.blendARGB(theme.surface, theme.primary, 0.32f)
+        val strokeFrom = if (fromRunning) strokeCol else Color.TRANSPARENT
+        val strokeTo = if (toRunning) strokeCol else Color.TRANSPARENT
+        val textFrom = if (fromRunning) theme.primary else theme.onPrimary
+        val textTo = if (toRunning) theme.primary else theme.onPrimary
+        val elevFrom = dp(if (fromRunning) 1f else 5f)
+        val elevTo = dp(if (toRunning) 1f else 5f)
+        val radius = dp(29f)
+        val argb = ArgbEvaluator()
+        toggleMorphAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 360
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { a ->
+                val f = a.animatedValue as Float
+                val gd = GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(
+                        argb.evaluate(f, c0From, c0To) as Int,
+                        argb.evaluate(f, c1From, c1To) as Int
+                    )
+                )
+                gd.cornerRadius = radius
+                if (strokeFrom != Color.TRANSPARENT || strokeTo != Color.TRANSPARENT) {
+                    gd.setStroke(dp(1.5f).toInt(), argb.evaluate(f, strokeFrom, strokeTo) as Int)
+                }
+                btn.background = gd
+                val tint = argb.evaluate(f, textFrom, textTo) as Int
+                btn.setTextColor(tint)
+                applyToggleIcon(btn, tint)
+                btn.elevation = elevFrom + (elevTo - elevFrom) * f
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                private var canceled = false
+                override fun onAnimationCancel(animation: Animator) {
+                    canceled = true
+                }
+                override fun onAnimationEnd(animation: Animator) {
+                    // 结束后换回带水波纹的最终态（状态可能已被下一次点击改写，取最新值）
+                    if (!canceled && !isFinishing && !isDestroyed) {
+                        styleToggle(btn, currentTheme, toggleShownRunning ?: toRunning)
+                    }
+                }
+            })
+            start()
+        }
+
+        // 3) 光环从按钮中心向外扩散淡出
+        pulseToggleRing(argb.evaluate(0.5f, c0From, c0To) as Int)
+    }
+
+    /** v1.95：按钮外圈扩散光环 */
+    private fun pulseToggleRing(color: Int) {
+        val ring = findViewById<View>(R.id.btnToggleRing) ?: return
+        ring.animate().cancel()
+        ring.background = ThemeManager.rounded(Color.TRANSPARENT, dp(29f).toInt(), color, dp(2f).toInt())
+        ring.alpha = 0.55f
+        ring.scaleX = 0.96f
+        ring.scaleY = 0.96f
+        ring.animate().scaleX(1.14f).scaleY(1.14f).alpha(0f).setDuration(520)
+            .setInterpolator(DecelerateInterpolator()).start()
     }
 
     /** 准备项小药丸：✓ 绿色 / ✕ 橙色，底色取主题面色与状态色的混合 */
