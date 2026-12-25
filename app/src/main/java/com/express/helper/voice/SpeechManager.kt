@@ -281,9 +281,12 @@ class SpeechManager(
             var utteranceStartAt = 0L
             // v3.4：本轮是否已做过“提前判定”探测（每句只探一次，避免重复解码）
             var probed = false
-            // v3.5：连续过门限的帧数 + 上一帧音频（补字头用）
+            // v3.5：连续过门限的帧数 + 开口前的环形预录缓冲（补字头用）
             var loudFrames = 0
-            var preroll: FloatArray? = null
+            // v1.96：预录从 1 帧扩到 4 帧（400ms）。用户反馈数字“5”在首位时
+            // 有时识别不到：'wu' 是零声母轻起音，能量过门限时字头已过去 100ms 以上，
+            // 旧的 100ms 预录 + 两帧起判会把第一个“五”切掉，整句少一位。
+            val prerollRing = ArrayDeque<FloatArray>()
             // v3.7：VAD 连续判定为"人声"的帧数。开口必须同时满足能量门限和 VAD，
             // 双门限把电视/背景声挡在门外。vad==null 时视为全部通过（降级路径）。
             var vadVoiceFrames = 0
@@ -450,7 +453,7 @@ class SpeechManager(
                     speaking = false
                     loudFrames = 0
                     vadVoiceFrames = 0
-                    preroll = null
+                    prerollRing.clear()
                     continue
                 }
                 if (wasBusy) {
@@ -501,8 +504,9 @@ class SpeechManager(
                         probed = false
                         framePeakMin = Int.MAX_VALUE
                         framePeakMax = 0
-                        // 补上触发前那 100ms，避免吞掉字头
-                        preroll?.let { appendSamples(it, it.size) }
+                        // v1.96：补上触发前最多 400ms 的音频，避免吞掉轻起音的字头（如“五”）
+                        for (pc in prerollRing) appendSamples(pc, pc.size)
+                        prerollRing.clear()
                         lastVoiceAt = now
                         LogBus.log("检测到语音开始，开始采集整句（能量阈值 $voiceOnThreshold，底噪 ${floorPeak.toInt()}，VAD 概率 ${"%.2f".format(frameVadProb)}）")
                         appendSamples(chunk, read)
@@ -542,8 +546,13 @@ class SpeechManager(
                         }
                     }
                 }
-                // 保留上一帧，供"开口"时补字头
-                preroll = chunk
+                // v1.96：未开口时把本帧放进环形预录缓冲，供“开口”时补字头（最多 400ms）
+                if (!speaking) {
+                    prerollRing.addLast(chunk)
+                    while (prerollRing.size > PREROLL_CHUNKS) prerollRing.removeFirst()
+                } else {
+                    prerollRing.clear()
+                }
             }
         } catch (e: Throwable) {
             if (running) LogBus.log("离线识别异常：${e.message}｜现场：${Diagnostics.text}")
@@ -751,6 +760,8 @@ class SpeechManager(
         private const val VAD_THRESHOLD = 0.35f
         private const val VAD_FRAMES_TO_START = 2
         private const val VAD_WINDOW = 512              // Silero VAD 输入窗口（样本数）
+        /** v1.96：开口前最多保留 4 帧（400ms）预录音频，补齐数字首字轻起音（如“5”）。 */
+        private const val PREROLL_CHUNKS = 4
         // v3.7.1：4s → 2.6s。四位码连读 1.2s、逐位停顿也不超过 2s，2.6s 留足余量；
         // 万一环境声漏过 VAD，推理音频从 4.4s 缩到 2.6s，推理耗时直接省约 40%。
         private const val MAX_UTTERANCE_MS = 2600L
@@ -832,6 +843,9 @@ class SpeechManager(
             // v1.6：噪音下"五"极易被识别成"无/武/雾/务"，此前直接丢弃导致说话没反应
             '5' to '5', '五' to '5', '舞' to '5', '无' to '5', '武' to '5',
             '雾' to '5', '务' to '5', '悟' to '5', '午' to '5', '伍' to '5',
+            // v1.96：补齐“五(wu)”的近音字，模型在噪音下常输出这些字导致首位 5 丢失
+            '吾' to '5', '吴' to '5', '乌' to '5', '屋' to '5', '污' to '5',
+            '唔' to '5', '呜' to '5', '勿' to '5', '物' to '5', '误' to '5',
             '6' to '6', '六' to '6', '溜' to '6', '娄' to '6', '流' to '6', '留' to '6',
             '7' to '7', '拐' to '7', '七' to '7', '气' to '7', '汽' to '7', '器' to '7',
             '妻' to '7', '期' to '7', '漆' to '7',

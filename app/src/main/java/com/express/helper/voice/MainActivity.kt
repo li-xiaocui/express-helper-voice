@@ -45,7 +45,6 @@ import androidx.core.graphics.ColorUtils
 class MainActivity : Activity() {
 
     private lateinit var statusText: TextView
-    private lateinit var logText: TextView
     private lateinit var targetPackageInput: EditText
     private lateinit var inputIdInput: EditText
     private lateinit var searchTextInput: EditText
@@ -53,7 +52,6 @@ class MainActivity : Activity() {
     private lateinit var reprintTextInput: EditText
     private lateinit var delayInput: EditText
     private lateinit var speechRateInput: EditText
-    private lateinit var testCodeInput: EditText
 
     private val settings by lazy { SettingsStore(this) }
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -89,13 +87,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private val logListener: (String) -> Unit = { line ->
-        runOnUiThread {
-            logText.append("$line\n")
-            if (line.contains("系统已停止屏幕捕捉授权")) updateStatus()
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // v1.81：未同意隐私政策不允许进入语音打印页（列表首页会先弹同意框）
@@ -106,7 +97,6 @@ class MainActivity : Activity() {
         setContentView(R.layout.voice_activity_main)
 
         statusText = findViewById(R.id.tvStatus)
-        logText = findViewById(R.id.tvLog)
         targetPackageInput = findViewById(R.id.etTargetPackage)
         inputIdInput = findViewById(R.id.etInputId)
         searchTextInput = findViewById(R.id.etSearchText)
@@ -114,7 +104,6 @@ class MainActivity : Activity() {
         reprintTextInput = findViewById(R.id.etReprintText)
         delayInput = findViewById(R.id.etDelay)
         speechRateInput = findViewById(R.id.etSpeechRate)
-        testCodeInput = findViewById(R.id.etTestCode)
 
         // 版本号从 build.gradle 自动读取，每次更新只需改 build.gradle 的 versionName
         val version = try {
@@ -132,14 +121,11 @@ class MainActivity : Activity() {
         applyTheme()
         switchTab(0)
         renderModels()
-        logText.text = LogBus.snapshot()
-        LogBus.register(logListener)
 
         // 底部 Tab 切换
         findViewById<View>(R.id.tabMonitor).setOnClickListener { switchTab(0) }
         findViewById<View>(R.id.tabModels).setOnClickListener { switchTab(1) }
         findViewById<View>(R.id.tabSettings).setOnClickListener { switchTab(2) }
-        findViewById<View>(R.id.tabLog).setOnClickListener { switchTab(3) }
 
         // v1.95：界面主题只保留在取件助手「设置」里，语音打印页不再提供主题切换
         // v1.70：语音引擎选择，点击即保存并重绘说明/选中态
@@ -219,8 +205,6 @@ class MainActivity : Activity() {
             }
         }
         findViewById<Button>(R.id.btnSave).setOnClickListener { saveSettings() }
-        findViewById<Button>(R.id.btnTest).setOnClickListener { testOnce() }
-        findViewById<Button>(R.id.btnDiag).setOnClickListener { showDiagnostics() }
 
         // v3.8：每个版本首次启动弹出「使用说明与注意事项」
         showWelcomeDialogIfNeeded()
@@ -287,7 +271,7 @@ class MainActivity : Activity() {
             "• 只在圆通取件列表页自动操作，其他界面不会乱点\n" +
             "• 环境嘈杂时请靠近手机或提高音量；报码要完整、清晰\n" +
             "• 不使用时点“停止语音监听”释放麦克风\n" +
-            "• 遇到问题可到“日志”页查看每一步的耗时与判读结果",
+            "• 遇到问题可长按取件助手首页标题，一键导出最近 5 天调试日志",
             13f, theme.textSecondary
         )
         addLine(
@@ -354,7 +338,6 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         if (ModelDownloader.listener === downloadListener) ModelDownloader.listener = null
-        LogBus.unregister(logListener)
         super.onDestroy()
     }
 
@@ -378,93 +361,6 @@ class MainActivity : Activity() {
         val rate = speechRateInput.text.toString().toFloatOrNull() ?: 1.5f
         settings.speechRate = rate.coerceIn(0.5f, 2.0f)
         Toast.makeText(this, "配置已保存", Toast.LENGTH_SHORT).show()
-    }
-
-    /**
-     * v3.8.1：主动抓取识别诊断快照。只弹窗展示 + 可复制，不写进 LogBus，
-     * 避免心跳信息冲掉真正有用的业务日志。
-     */
-    private fun showDiagnostics() {
-        val theme = currentTheme
-        val age = if (Diagnostics.updatedAt == 0L) "尚未采样"
-            else "${(System.currentTimeMillis() - Diagnostics.updatedAt) / 1000} 秒前采样"
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(22, 18, 22, 6)
-            background = ThemeManager.rounded(theme.surface, 16, theme.border)
-        }
-        box.addView(TextView(this).apply {
-            text = "识别诊断（$age）"
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(theme.textPrimary)
-        })
-        box.addView(TextView(this).apply {
-            text = Diagnostics.text
-            textSize = 13f
-            setTextColor(theme.textSecondary)
-            setPadding(0, 10, 0, 0)
-        })
-        box.addView(TextView(this).apply {
-            text = "说明：识别正常时这里持续更新；若长时间停在同一时间点，说明识别线程可能已停止。"
-            textSize = 12f
-            setTextColor(theme.textSecondary)
-            setPadding(0, 10, 0, 0)
-        })
-        val dialog = Dialog(this).apply {
-            setContentView(box)
-            setCancelable(true)
-            window?.setLayout(
-                (resources.displayMetrics.widthPixels * 0.92).toInt(),
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
-        // 底部按钮：复制 + 关闭
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
-        }
-        val copy = Button(this).apply {
-            text = "复制内容"
-            textSize = 13f
-            setTextColor(theme.primary)
-            background = ThemeManager.rounded(theme.surfaceAlt, 12, theme.border)
-        }
-        val close = Button(this).apply {
-            text = "关闭"
-            textSize = 13f
-            setTextColor(theme.onPrimary)
-            background = ThemeManager.rounded(theme.primary, 12)
-        }
-        copy.setOnClickListener {
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("识别诊断", Diagnostics.text))
-            Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show()
-        }
-        close.setOnClickListener { dialog.dismiss() }
-        row.addView(copy)
-        row.addView(close, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { leftMargin = 8 })
-        box.addView(row, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = 12 })
-        dialog.show()
-    }
-
-    private fun testOnce() {
-        saveSettings()
-        val code = testCodeInput.text.toString().trim()
-        if (code.length != 4 || code.any { !it.isDigit() }) {
-            Toast.makeText(this, "请输入 4 位数字", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val controller = ListenService.runningAutomation
-        if (controller == null) {
-            Toast.makeText(this, "请先开启语音监听", Toast.LENGTH_SHORT).show()
-            return
-        }
-        controller.handleCode(code)
     }
 
     private fun toggleService() {
@@ -756,7 +652,7 @@ class MainActivity : Activity() {
         // 状态灯按主题强调色
         findViewById<View>(R.id.statusDot).background = ThemeManager.rounded(theme.accent, 5)
         // 分区页背景
-        for (id in listOf(R.id.pageMonitor, R.id.pageModels, R.id.pageSettings, R.id.pageLog)) {
+        for (id in listOf(R.id.pageMonitor, R.id.pageModels, R.id.pageSettings)) {
             findViewById<View>(id).setBackgroundColor(theme.background)
         }
         // 主题按钮已移除（v1.95：主题统一在取件助手「设置」里切换），这里直接跳过
@@ -810,8 +706,8 @@ class MainActivity : Activity() {
         val animate = tabInitialized && index != prev
         val dir = if (index > prev) 1f else -1f
         currentTab = index
-        val pages = listOf(R.id.pageMonitor, R.id.pageModels, R.id.pageSettings, R.id.pageLog)
-        val tabs = listOf(R.id.tabMonitor, R.id.tabModels, R.id.tabSettings, R.id.tabLog)
+        val pages = listOf(R.id.pageMonitor, R.id.pageModels, R.id.pageSettings)
+        val tabs = listOf(R.id.tabMonitor, R.id.tabModels, R.id.tabSettings)
         for (i in pages.indices) {
             val page = findViewById<View>(pages[i])
             page.animate().cancel()
@@ -869,7 +765,7 @@ class MainActivity : Activity() {
             return
         }
         val theme = currentTheme
-        val tabW = bar.width / 4f
+        val tabW = bar.width / 3f
         val indW = (tabW * 0.34f).toInt().coerceAtLeast(dp(24f).toInt())
         val lp = ind.layoutParams
         if (lp.width != indW) {

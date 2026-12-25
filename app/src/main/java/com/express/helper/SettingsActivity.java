@@ -52,9 +52,10 @@ public class SettingsActivity extends Activity {
 
         spApp = findViewById(R.id.spApp);
         // v1.81：关于与合规入口（版本/开发者/备案号/隐私政策）
+        TextView tvAboutVersion = null;
         try {
             String ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            TextView tvAboutVersion = findViewById(R.id.tvAboutVersion);
+            tvAboutVersion = findViewById(R.id.tvAboutVersion);
             TextView tvAboutInfo = findViewById(R.id.tvAboutInfo);
             if (tvAboutVersion != null) {
                 tvAboutVersion.setText("版本 v" + ver + " · 开发者：" + getString(R.string.developer_name));
@@ -168,11 +169,16 @@ public class SettingsActivity extends Activity {
                 startActivity(new Intent(SettingsActivity.this, GuideActivity.class));
             }
         });
-        findViewById(R.id.btnRaw).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                startActivity(new Intent(SettingsActivity.this, RawActivity.class));
-            }
-        });
+        // v1.96：日志不再对用户展示（原「日志文件」入口已移除）；
+        // 调试时长按本页版本号文字即可一键导出日志。
+        if (tvAboutVersion != null) {
+            tvAboutVersion.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override public boolean onLongClick(View v) {
+                    LogExporter.exportAll(SettingsActivity.this);
+                    return true;
+                }
+            });
+        }
         findViewById(R.id.btnClearGroupLearn).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (Store.countGroupLearning(SettingsActivity.this) == 0) {

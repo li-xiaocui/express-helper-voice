@@ -60,7 +60,7 @@ public class MainActivity extends ExpandableListActivity {
     private List<Customer> allCustomers = new ArrayList<>();
     private MyAdapter adapter;
     private TextView tvStatus;
-    private Switch swCountdown;
+    private TextView tvCommunitySummary;
 
     /** 当前已应用的皮肤；设置页切换后返回时据此重建页面。 */
     private String appliedSkinId = null;
@@ -93,9 +93,9 @@ public class MainActivity extends ExpandableListActivity {
     private static final long HOUR = 60L * MIN;
     private static final long DAY = 24L * HOUR;
 
-    /** 当前是否显示倒计时（用户开关，持久化到设置）。 */
+    /** v1.96：取件倒计时改为常开（顶部开关已移除）。 */
     private boolean countdownEnabled() {
-        return "1".equals(Store.getPref(this, "showCountdown", "0"));
+        return true;
     }
 
     /**
@@ -197,7 +197,7 @@ public class MainActivity extends ExpandableListActivity {
         setContentView(R.layout.activity_main);
 
         tvStatus = findViewById(R.id.tvStatus);
-        swCountdown = findViewById(R.id.swCountdown);
+        tvCommunitySummary = findViewById(R.id.tvCommunitySummary);
         // 首页副标题动态附加版本号，避免升级后忘记改死文字。
         TextView tvSubtitle = findViewById(R.id.tvSubtitle);
         if (tvSubtitle != null) {
@@ -245,20 +245,17 @@ public class MainActivity extends ExpandableListActivity {
             @Override public void onClick(View v) { clearDone(); }
         });
 
-        // v1.19：倒计时开关
-        swCountdown.setChecked(countdownEnabled());
-        swCountdown.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(CompoundButton b, boolean checked) {
-                Store.setPref(MainActivity.this, "showCountdown", checked ? "1" : "0");
-                if (checked) {
-                    if (adapter != null) adapter.notifyDataSetChanged();
-                    startCountdown();
-                } else {
-                    stopCountdown();
-                    if (adapter != null) adapter.notifyDataSetChanged();
+        // v1.96：日志不再对用户展示；调试时长按首页标题「取件助手」一键导出
+        // 最近 5 天的扫描清单日志 + 语音打印日志（合并为一个 txt 存到「下载」）。
+        View tvTitle = findViewById(R.id.tvTitle);
+        if (tvTitle != null) {
+            tvTitle.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override public boolean onLongClick(View v) {
+                    LogExporter.exportAll(MainActivity.this);
+                    return true;
                 }
-            }
-        });
+            });
+        }
 
         // v1.81：首次启动（含从旧版升级后首次启动）先征得隐私政策同意，
         // 同意前不加载本地清单、不弹无障碍等权限提示。
@@ -479,6 +476,27 @@ public class MainActivity extends ExpandableListActivity {
         if (adapter != null) adapter.notifyDataSetChanged();
         if (tvStatus != null && !groups.isEmpty()) {
             tvStatus.setText(statusText());
+        }
+        updateCommunitySummary();
+    }
+
+    /** v1.96：列表顶部展示本次识别到有数据的小区名称（小字号，全部展开换行显示）。 */
+    private void updateCommunitySummary() {
+        if (tvCommunitySummary == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (String g : groups) {
+            if (g == null) continue;
+            if ("其他".equals(g) || "未分类小区".equals(g)) continue;
+            List<Customer> cs = children.get(g);
+            if (cs == null || cs.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(g);
+        }
+        if (sb.length() == 0) {
+            tvCommunitySummary.setVisibility(View.GONE);
+        } else {
+            tvCommunitySummary.setText("识别到的小区：" + sb.toString());
+            tvCommunitySummary.setVisibility(View.VISIBLE);
         }
     }
 

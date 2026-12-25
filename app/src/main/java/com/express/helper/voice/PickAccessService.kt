@@ -592,7 +592,7 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                                     val r = Rect().also { n.getBoundsInScreen(it) }
                                     sb.append("  ${n.className?.toString()?.substringAfterLast('.')} t='${n.text}' cd='${n.contentDescription}' b=$r vis=${n.isVisibleToUser} clk=${n.isClickable}\n")
                                 }
-                                Store.log(svc, sb.toString())
+                                Store.vlog(svc, sb.toString())
                             }
                         }
                         targets = findImeActionKeyCandidates(imeNodes)
@@ -626,12 +626,12 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                 if (verdict == 1) {
                     mark(if (round == 0) "确认" else "重试确认")
                     flushMarks()
-                    Store.log(svc, "自动搜索键位：${if (round == 0) "主选" else "重试"}(${cand.x},${cand.y}) ${cand.desc}")
+                    Store.vlog(svc, "自动搜索键位：${if (round == 0) "主选" else "重试"}(${cand.x},${cand.y}) ${cand.desc}")
                     LogBus.log("双击悬浮球：自动搜索成功（${if (round == 0) "主选" else "重试"} 键位 ${cand.desc}）")
                     return 2
                 }
                 LogBus.log("双击悬浮球：键位(${cand.x},${cand.y}) 点到了其他键，已还原输入框")
-                if (isDebuggable()) Store.log(svc, "自动搜索未中：round=$round (${cand.x},${cand.y}) ${cand.desc} verdict=$verdict imeRectNow=${imeRect()}")
+                if (isDebuggable()) Store.vlog(svc, "自动搜索未中：round=$round (${cand.x},${cand.y}) ${cand.desc} verdict=$verdict imeRectNow=${imeRect()}")
             }
             mark("确认失败")
             flushMarks()
@@ -703,7 +703,7 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
             if (txt != null && txt != keyword) {
                 if (badTxt != null) {
                     LogBus.log("自动搜索：输入框被键位改成“${txt.take(30)}”，判定点到了别的键，正在还原")
-                    if (isDebuggable()) Store.log(svc, "复核：输入框内容变了 “${txt.take(30)}”（关键词“$keyword”）")
+                    if (isDebuggable()) Store.vlog(svc, "复核：输入框内容变了 “${txt.take(30)}”（关键词“$keyword”）")
                     val fixed = restoreInputText(node, inputId, targetPackage, keyword)
                     LogBus.log(if (fixed) "自动搜索：已把输入框还原为“$keyword”" else "自动搜索：输入框还原失败")
                     return 2
@@ -723,7 +723,7 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                     kotlin.math.abs(prev.bottom - kb1.bottom) <= 6
                 ) {
                     LogBus.log("自动搜索：点键后键盘区域变化（top ${kbBefore!!.top}→${kb1.top}），判定点到了数字/字母键，正在还原")
-                    if (isDebuggable()) Store.log(svc, "复核：键盘区域变化 $kbBefore → $kb1")
+                    if (isDebuggable()) Store.vlog(svc, "复核：键盘区域变化 $kbBefore → $kb1")
                     val fixed = restoreInputText(node, inputId, targetPackage, keyword)
                     LogBus.log(if (fixed) "自动搜索：已把输入框还原为“$keyword”" else "自动搜索：输入框还原失败")
                     return 2
@@ -1231,7 +1231,7 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
             keyDesc = "键盘右下角(结构定位${if (toolbarTop != null) "" else "·无工具栏"} y$cy1)"
         }
         if (isDebuggable()) {
-            Store.log(
+            Store.vlog(
                 svc,
                 "键盘定位：win=$wb kt=$kt kb=$kb kh=$kh kw=$kw toolbarTop=$toolbarTop " +
                     "keyArea=${keyAreaNode?.r} cx=$cx cy1=$cy1 toolbarNodes=${toolbarNodes.size}"
@@ -1522,7 +1522,7 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
             val topSteps = scrollListToTop(targetPackage)
             if (topSteps > 0) {
                 LogBus.log("列表已滚回顶部（${topSteps} 步，${SystemClock.uptimeMillis() - topT0}ms）")
-                if (isDebuggable()) Store.log(svc, "列表回顶：${topSteps} 步 ${SystemClock.uptimeMillis() - topT0}ms")
+                if (isDebuggable()) Store.vlog(svc, "列表回顶：${topSteps} 步 ${SystemClock.uptimeMillis() - topT0}ms")
                 // 等回顶动画停稳：动画没停就下拉，手势会被列表“吃掉”（实测 120ms 不够，首次下拉不触发刷新）
                 Thread.sleep(260)
             }
@@ -1560,7 +1560,7 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                     nullTicks = 0
                     if (title != lastTitle) {
                         lastTitle = title
-                        if (isDebuggable()) Store.log(svc, "下拉刷新探测：${el}ms 标题=“$title”")
+                        if (isDebuggable()) Store.vlog(svc, "下拉刷新探测：${el}ms 标题=“$title”")
                     }
                     // 只有真正在转圈（正在刷新/加载中）才算观察到刷新；“释放立即刷新”只是手势拖到了阈值
                     when {
@@ -1584,7 +1584,7 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                         }
                         el >= 850 -> {
                             // 没进入刷新态：列表大概还没回到顶部，再拉一次（加大幅度）
-                            if (isDebuggable()) Store.log(svc, "下拉刷新探测：${el}ms 未见刷新标题=“$title” 继续下拉")
+                            if (isDebuggable()) Store.vlog(svc, "下拉刷新探测：${el}ms 未见刷新标题=“$title” 继续下拉")
                             if (attempt < maxPulls - 1) {
                                 LogBus.log("下拉后 ${el}ms 未进入刷新（标题=“$title”），列表可能还没回到顶部，继续下拉")
                                 needMorePulls = true
@@ -1804,7 +1804,7 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
             svc.dispatchGesture(desc, null, null)
         }.getOrDefault(false)
         LogBus.log("下拉刷新手势：($x,$startY)→($x,$endY) 提交=${if (ok) "成功" else "失败"}")
-        if (isDebuggable()) Store.log(svc, "下拉刷新手势：($x,$startY)→($x,$endY) 强拉=$strong 提交=${if (ok) "成功" else "失败"}")
+        if (isDebuggable()) Store.vlog(svc, "下拉刷新手势：($x,$startY)→($x,$endY) 强拉=$strong 提交=${if (ok) "成功" else "失败"}")
         return ok
     }
 

@@ -36,7 +36,7 @@ object LogBus {
             while (history.size > 200) history.removeFirst()
         }
         listeners.forEach { runCatching { it(line) } }
-        appContext?.let { ctx -> runCatching { com.express.helper.Store.log(ctx, message) } }
+        appContext?.let { ctx -> runCatching { com.express.helper.Store.vlog(ctx, message) } }
     }
 
     fun snapshot(): String = synchronized(history) { history.joinToString("\n") }

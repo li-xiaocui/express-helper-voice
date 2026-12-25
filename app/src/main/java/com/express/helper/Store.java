@@ -54,18 +54,22 @@ public final class Store {
 
     private Store() {}
 
-    /** v1.36：完整日志按日一个 txt，文件名=纯数字日期（如 20261130.txt），保留 5 天。 */
+    /**
+     * v1.96：日志按「扫描清单」与「语音打印」分开、每天各一个 txt：
+     *   扫描清单：scan_yyyyMMdd.txt（CaptureService / Parser / 首页操作等）
+     *   语音打印：voice_yyyyMMdd.txt（LogBus / SpeechManager / PickAccessService 等）
+     * 只保留最近 5 天，仅调试时通过长按首页标题一键导出，正常界面不再向用户展示日志。
+     */
     private static final String LOG_SUFFIX = ".txt";
     private static final int LOG_KEEP_DAYS = 5;
+    public static final String LOG_SCAN = "scan_";
+    public static final String LOG_VOICE = "voice_";
 
     /** 当日日期 key，如 20261205。 */
     private static String todayKey() {
         return new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.CHINA)
                 .format(new java.util.Date());
     }
-
-    /** 当日日志文件名，纯数字日期，如 20261130.txt。 */
-    private static String todayLogName() { return todayKey() + LOG_SUFFIX; }
 
     /** v1.58：历史只保留当天；用 yyyyMMdd 比较，跨天自动作废旧记录。 */
     private static boolean isToday(long t) {
@@ -75,13 +79,22 @@ public final class Store {
     }
 
     /**
-     * 识别日志文件名，返回日期 key（yyyyMMdd）；非日志文件返回 null。
-     * 新格式：20261130.txt；旧格式 log_2026-11-30.txt 也认，升级后历史不丢。
+     * 日志文件名 → 日期 key（yyyyMMdd）；非日志文件返回 null。
+     * 新格式：scan_20261225.txt / voice_20261225.txt；
+     * 旧格式：20261225.txt、log_2026-12-25.txt 也认，升级后历史不丢且会一并清理。
      */
     private static String logDayOf(String name) {
         if (TextUtils.isEmpty(name) || !name.endsWith(LOG_SUFFIX)) return null;
         String stem = name.substring(0, name.length() - LOG_SUFFIX.length());
         if (stem.matches("\\d{8}")) return stem;
+        if (stem.startsWith(LOG_SCAN)) {
+            String d = stem.substring(LOG_SCAN.length());
+            return d.matches("\\d{8}") ? d : null;
+        }
+        if (stem.startsWith(LOG_VOICE)) {
+            String d = stem.substring(LOG_VOICE.length());
+            return d.matches("\\d{8}") ? d : null;
+        }
         if (stem.startsWith("log_")) {
             String d = stem.substring(4).replace("-", "");
             if (d.matches("\\d{8}")) return d;
@@ -91,39 +104,48 @@ public final class Store {
 
     /**
      * v1.78：日志改为后台单线程异步批量写盘。
-     * 旧版每次 Store.log 都在调用线程（识别时是主线程）open→write→close 文件并遍历清理目录，
-     * 一趟几十屏会累积出明显停顿；现在调用方只入队，后台线程合并成一个批次写一次，
-     * 旧日志清理也改为每天最多做一次（按当天日期缓存）。
+     * 调用方只入队，后台线程按类型（扫描 / 语音）分别合并成一批写盘；
+     * 旧日志清理每天最多做一次（按当天日期缓存）。
      */
     private static final java.util.concurrent.ExecutorService LOG_EXEC =
             java.util.concurrent.Executors.newSingleThreadExecutor();
-    private static final java.util.ArrayList<String> LOG_QUEUE = new java.util.ArrayList<String>();
+    private static final java.util.ArrayList<LogItem> LOG_QUEUE = new java.util.ArrayList<LogItem>();
     private static volatile String lastPrunedDay = "";
 
-    /** 追加一行到当日日志（异步入队，后台批量落盘），并每天清理一次超过 5 天的旧日志文件。 */
-    public static void log(Context c, String msg) {
+    private static final class LogItem {
+        final String prefix;
+        final String line;
+        LogItem(String prefix, String line) { this.prefix = prefix; this.line = line; }
+    }
+
+    /** 追加一行到「扫描清单」当日日志（异步入队，后台批量落盘）。 */
+    public static void log(Context c, String msg) { enqueueLog(c, LOG_SCAN, msg); }
+
+    /** v1.96：追加一行到「语音打印」当日日志（与扫描清单日志分开保存）。 */
+    public static void vlog(Context c, String msg) { enqueueLog(c, LOG_VOICE, msg); }
+
+    private static void enqueueLog(Context c, final String prefix, String msg) {
         try {
             final String line = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.CHINA)
                     .format(new java.util.Date()) + " " + msg;
-            synchronized (LOG_QUEUE) { LOG_QUEUE.add(line); }
+            synchronized (LOG_QUEUE) { LOG_QUEUE.add(new LogItem(prefix, line)); }
             final Context app = c.getApplicationContext();
             LOG_EXEC.execute(new Runnable() {
                 @Override public void run() {
-                    StringBuilder batch = new StringBuilder();
+                    StringBuilder scanBatch = new StringBuilder();
+                    StringBuilder voiceBatch = new StringBuilder();
                     synchronized (LOG_QUEUE) {
                         if (LOG_QUEUE.isEmpty()) return;
                         for (int i = 0; i < LOG_QUEUE.size(); i++) {
-                            batch.append(LOG_QUEUE.get(i)).append('\n');
+                            LogItem it = LOG_QUEUE.get(i);
+                            if (LOG_VOICE.equals(it.prefix)) voiceBatch.append(it.line).append('\n');
+                            else scanBatch.append(it.line).append('\n');
                         }
                         LOG_QUEUE.clear();
                     }
                     String day = todayKey();
-                    try {
-                        OutputStreamWriter w = new OutputStreamWriter(
-                                app.openFileOutput(todayLogName(), Context.MODE_APPEND), "UTF-8");
-                        w.write(batch.toString());
-                        w.close();
-                    } catch (Exception ignored) {}
+                    writeLogBatch(app, LOG_SCAN + day + LOG_SUFFIX, scanBatch);
+                    writeLogBatch(app, LOG_VOICE + day + LOG_SUFFIX, voiceBatch);
                     if (!day.equals(lastPrunedDay)) {
                         lastPrunedDay = day;
                         pruneOldLogs(app);
@@ -133,7 +155,17 @@ public final class Store {
         } catch (Exception ignored) {}
     }
 
-    /** 删除超过 5 天的日志文件（按文件名里的日期判断，不依赖文件修改时间）。 */
+    private static void writeLogBatch(Context app, String fileName, StringBuilder batch) {
+        if (batch.length() == 0) return;
+        try {
+            OutputStreamWriter w = new OutputStreamWriter(
+                    app.openFileOutput(fileName, Context.MODE_APPEND), "UTF-8");
+            w.write(batch.toString());
+            w.close();
+        } catch (Exception ignored) {}
+    }
+
+    /** 删除超过 5 天的日志文件（scan/voice/旧版，按文件名里的日期判断，不依赖文件修改时间）。 */
     private static void pruneOldLogs(Context c) {
         try {
             String[] files = c.fileList();
@@ -150,7 +182,7 @@ public final class Store {
         } catch (Exception ignored) {}
     }
 
-    /** 清空全部按日日志（新格式 + 旧格式），兼容旧版单文件。 */
+    /** 清空全部按日日志（扫描 + 语音 + 旧格式），兼容旧版单文件。 */
     public static void clearLog(Context c) {
         try {
             synchronized (LOG_QUEUE) { LOG_QUEUE.clear(); }
@@ -162,14 +194,20 @@ public final class Store {
         writeFile(c, LOG_FILE, "");
     }
 
-    /** 列出有内容的日志日期（yyyyMMdd），从新到旧，供日志文件页展示。 */
-    public static List<String> listLogDays(Context c) {
+    /** 某类日志某一天的文件名：scan_20261225.txt / voice_20261225.txt。 */
+    public static String logFileName(String prefix, String day) { return prefix + day + LOG_SUFFIX; }
+
+    /** 列出某类日志有内容的日期（yyyyMMdd），从新到旧。扫描类型兼容旧版日志文件。 */
+    public static List<String> listLogDays(Context c, String prefix) {
         List<String> days = new ArrayList<String>();
         try {
             java.util.Set<String> set = new java.util.HashSet<String>();
             for (String f : c.fileList()) {
                 String d = logDayOf(f);
-                if (d != null) set.add(d);
+                if (d == null) continue;
+                if (f.startsWith(prefix)) set.add(d);
+                else if (LOG_SCAN.equals(prefix) && !f.startsWith(LOG_VOICE)
+                        && !f.startsWith(LOG_SCAN)) set.add(d);
             }
             days.addAll(set);
             java.util.Collections.sort(days);
@@ -178,40 +216,47 @@ public final class Store {
         return days;
     }
 
-    /** 某一天日志的展示文件名（纯数字日期.txt）。 */
-    public static String logFileName(String day) { return day + LOG_SUFFIX; }
-
-    /** 读取指定日期的日志内容（新旧两种命名同时合并，升级前的历史不丢）。 */
-    public static String loadLogForDay(Context c, String day) {
-        String s = readFile(c, logFileName(day));
-        if (day != null && day.length() == 8) {
+    /** 读取某类日志指定日期的内容；扫描类型合并旧格式历史，升级不丢。 */
+    public static String loadLogForDay(Context c, String prefix, String day) {
+        String s = readFile(c, logFileName(prefix, day));
+        if (day != null && day.length() == 8 && LOG_SCAN.equals(prefix)) {
+            // 同日旧文件（yyyyMMdd.txt / log_yyyy-MM-dd.txt）在升级当天可能仍有内容，拼在新文件后面
+            String legacyDay = readFile(c, day + LOG_SUFFIX);
             String oldName = "log_" + day.substring(0, 4) + "-" + day.substring(4, 6)
                     + "-" + day.substring(6, 8) + LOG_SUFFIX;
-            String legacy = readFile(c, oldName);
-            if (!TextUtils.isEmpty(legacy)) s = s + legacy;
+            String legacyOld = readFile(c, oldName);
+            if (!TextUtils.isEmpty(legacyDay)) s = s + legacyDay;
+            if (!TextUtils.isEmpty(legacyOld)) s = s + legacyOld;
         }
         return s;
     }
 
-    /** 读取最近 5 天全部日志（按日期从旧到新），每段带日期标题；兼容旧版单文件。 */
-    public static String loadLog(Context c) {
+    /** 读取最近 5 天某类全部日志（按日期从旧到新），每段带日期标题；扫描类型兼容旧版单文件。 */
+    public static String loadLog(Context c, String prefix) {
         StringBuilder sb = new StringBuilder();
-        List<String> days = listLogDays(c);
+        List<String> days = listLogDays(c, prefix);
         java.util.Collections.sort(days); // 旧→新
         for (String d : days) {
-            String content = loadLogForDay(c, d);
+            String content = loadLogForDay(c, prefix, d);
             if (content.length() == 0) continue;
             if (sb.length() > 0) sb.append("\n");
             sb.append("===== ").append(d).append(" =====\n").append(content);
         }
-        // 旧版单文件日志（升级前已写入的内容）继续可见，不丢历史
-        String legacy = readFile(c, LOG_FILE);
-        if (!TextUtils.isEmpty(legacy)) {
-            if (sb.length() > 0) sb.append("\n");
-            sb.append("===== 旧日志 =====\n").append(legacy);
+        if (LOG_SCAN.equals(prefix)) {
+            String legacy = readFile(c, LOG_FILE);
+            if (!TextUtils.isEmpty(legacy)) {
+                if (sb.length() > 0) sb.append("\n");
+                sb.append("===== 旧日志 =====\n").append(legacy);
+            }
         }
         return sb.toString();
     }
+
+    /** 兼容旧调用：默认读取扫描清单日志。 */
+    public static List<String> listLogDays(Context c) { return listLogDays(c, LOG_SCAN); }
+    public static String logFileName(String day) { return logFileName(LOG_SCAN, day); }
+    public static String loadLogForDay(Context c, String day) { return loadLogForDay(c, LOG_SCAN, day); }
+    public static String loadLog(Context c) { return loadLog(c, LOG_SCAN); }
 
     public static String getPref(Context c, String key, String def) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);

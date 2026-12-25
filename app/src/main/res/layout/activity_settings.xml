@@ -624,16 +624,6 @@
             android:textColor="?attr/accent"
             android:textSize="14sp" />
 
-        <Button
-            android:id="@+id/btnRaw"
-            android:layout_width="match_parent"
-            android:layout_height="42dp"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/selector_btn_ghost"
-            android:text="日志文件（每日一个 txt，可导出到手机）"
-            android:textColor="?attr/accent"
-            android:textSize="14sp" />
-
         <TextView
             android:id="@+id/tvClearAll"
             android:layout_width="wrap_content"
