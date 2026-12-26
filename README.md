@@ -56,6 +56,7 @@
 |---|---|
 | 最新版本 | **v1.96**（versionCode 97，2026-12-25） |
 | 安装包 | `取件助手v1.96.apk`（约 48 MB，仅 `arm64-v8a`），见本仓库 Releases 页面附件 |
+| 下载地址 | [Gitee Releases](https://gitee.com/geeksite_949/express-helper-voice/releases)（国内推荐） · [GitHub Releases](https://github.com/li-xiaocui/express-helper-voice/releases) |
 | 系统要求 | Android 8.0（API 26）及以上；仅适配圆通「行者」Android 版界面 |
 | 实测机型 | Redmi M2007J17C（Android 12 / MIUI，1080×2400）、小米 14（Android 17 / 澎湃 OS） |
 | SHA-256 | `A6ADE5C44F49BFED0AD6A82AA700B4EB359F14D1EAC7E953EF1F9B3F3DB4EC89` |
@@ -66,7 +67,7 @@
 adb install -r 取件助手v1.96.apk
 ```
 
-> 本应用采用**开源 + 直接分发 APK** 的方式，未上架国内应用商店。请只从本仓库的 Releases 下载，勿轻信第三方转载包。
+> 本应用采用**开源 + 直接分发 APK** 的方式，未上架国内应用商店。请只从 [Gitee Releases](https://gitee.com/geeksite_949/express-helper-voice/releases) 或 [GitHub Releases](https://github.com/li-xiaocui/express-helper-voice/releases) 下载，勿轻信第三方转载包。
 
 **v1.96 更新**
 
