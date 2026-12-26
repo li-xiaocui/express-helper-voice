@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 应用图标自适应背景色：取自图标设计稿的浅黄底色 -->
+    <color name="ic_launcher_background">#FFEFC9</color>
+</resources>

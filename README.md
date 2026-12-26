@@ -54,12 +54,12 @@
 
 | 项目 | 内容 |
 |---|---|
-| 最新版本 | **v1.97**（versionCode 98，2026-12-26） |
+| 最新版本 | **v1.97**（versionCode 98，2026-12-27） |
 | 安装包 | `圆通行者取件助手v1.97.apk`（约 48 MB，仅 `arm64-v8a`，安装后名称仍为「取件助手」），见本仓库 Releases 页面附件 |
 | 下载地址 | [Gitee Releases](https://gitee.com/geeksite_949/express-helper-voice/releases)（国内推荐） · [GitHub Releases](https://github.com/li-xiaocui/express-helper-voice/releases) |
 | 系统要求 | Android 8.0（API 26）及以上；仅适配圆通「行者」Android 版界面 |
 | 实测机型 | Redmi M2007J17C（Android 12 / MIUI，1080×2400）、小米 14（Android 17 / 澎湃 OS） |
-| SHA-256 | `967013BD4D250B86C59B3D5C983E45BFDBB370D730ABF015D13BB64B6EB85698` |
+| SHA-256 | `609B4851BCE938F294CFB907DDC7C7CF9482D36D6900C3636F2C533FBCF9A722` |
 | 签名说明 | 发布包使用固定签名，后续版本可**覆盖安装并保留本地数据**；若提示签名不一致，请先备份后卸载旧包 |
 
 ```bash
@@ -73,6 +73,7 @@ adb install -r 圆通行者取件助手v1.97.apk
 
 - **应用内一键检查更新**：设置页新增「检查更新」按钮，启动时每天自动静默检查一次；发现新版本弹窗展示版本号、大小与更新说明 → 点「立即更新」后台下载（进度、可取消）→ 校验包名 / 版本号 / 签名与本机一致 → 调起系统安装器；首次会引导允许「安装未知应用」，授权返回后自动继续。更新源 Gitee 为主、GitHub 备用；
 - **安装包文件名**：改为 `圆通行者取件助手v版本.apk`；桌面名称与应用内仍为「取件助手」，包名 `com.express.helper` 不变；
+- **新应用图标**：桌面图标更换为全新设计稿（浅黄圆角底 + 橙色取件袋 / 白色对勾），含传统方形、圆形与 Android 8+ 自适应图标；
 - **权限**：显式声明 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`，隐私政策同步补充（检查更新只访问公开 Release 接口，不携带任何个人数据）；
 - 注意：v1.96 及更早版本还没有更新模块，需手动安装一次 v1.97；之后的新版本即可在 App 内一键更新（受系统限制，最后一步需在系统安装界面点一次「安装」）。
 
