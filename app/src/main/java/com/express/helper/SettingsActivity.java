@@ -82,6 +82,16 @@ public class SettingsActivity extends Activity {
             });
         }
 
+        // v1.99：问题反馈（填写反馈并可选附带最近 5 天调试日志，免登录提交到开源仓库 Issue）
+        View btnFeedback = findViewById(R.id.btnFeedback);
+        if (btnFeedback != null) {
+            btnFeedback.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    startActivity(new Intent(SettingsActivity.this, FeedbackActivity.class));
+                }
+            });
+        }
+
         etDelay = findViewById(R.id.etDelay);
         etTopWait = findViewById(R.id.etTopWait);
         etMaxScroll = findViewById(R.id.etMaxScroll);

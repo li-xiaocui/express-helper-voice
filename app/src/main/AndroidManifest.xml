@@ -63,6 +63,11 @@
             android:name=".GuideActivity"
             android:exported="false"
             android:label="主要功能" />
+        <!-- v1.99：问题反馈（填写反馈并可选附带最近 5 天调试日志，免登录提交到开源仓库 Issue） -->
+        <activity
+            android:name=".FeedbackActivity"
+            android:exported="false"
+            android:label="问题反馈" />
 
         <provider
             android:name=".LogFileProvider"

@@ -568,6 +568,17 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
+            <!-- v1.99：在线提交问题反馈与调试日志（免登录，自动在开源仓库建 Issue） -->
+            <Button
+                android:id="@+id/btnFeedback"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/selector_btn_ghost"
+                android:text="问题反馈"
+                android:textColor="?attr/accent"
+                android:textSize="14sp" />
+
             <Button
                 android:id="@+id/btnPrivacyPolicy"
                 android:layout_width="match_parent"
