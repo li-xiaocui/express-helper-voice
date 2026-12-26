@@ -354,6 +354,10 @@ public class MainActivity extends ExpandableListActivity {
         if (!Privacy.isAgreed(this)) return;
         registerDone();
         reload();
+        // v1.97：若更新包已下载且安装权限已授予，返回前台后自动继续调起系统安装器；
+        // 并每天自动静默检查一次新版本（发现新版才弹窗，失败不打扰）。
+        UpdateManager.promptInstallIfReady(this);
+        if (!introDialogShowing) UpdateManager.autoCheck(this);
         // v1.94：不在启动/每次 onResume 自动弹“需要先开启无障碍权限”——
         // 统一改为点“开始识别”时检测：未开启则弹说明弹窗（点击“去开启”即关闭并跳转设置）。
         if (countdownEnabled()) startCountdown();

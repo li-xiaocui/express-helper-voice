@@ -593,6 +593,18 @@
                 android:textColor="?attr/textMuted"
                 android:textSize="11sp" />
 
+            <!-- v1.97：应用内一键检查更新（Gitee / GitHub Release） -->
+            <Button
+                android:id="@+id/btnCheckUpdate"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/selector_btn_primary"
+                android:text="检查更新"
+                android:textColor="?attr/onPrimary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
             <Button
                 android:id="@+id/btnPrivacyPolicy"
                 android:layout_width="match_parent"

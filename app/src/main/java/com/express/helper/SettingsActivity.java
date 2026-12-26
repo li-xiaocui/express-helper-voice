@@ -72,7 +72,16 @@ public class SettingsActivity extends Activity {
             });
         } catch (Exception ignored) {}
 
-        etDelay = findViewById(R.id.etDelay);
+        // v1.97：应用内一键检查更新（启动时也已每天自动检查一次）
+        View btnCheckUpdate = findViewById(R.id.btnCheckUpdate);
+        if (btnCheckUpdate != null) {
+            btnCheckUpdate.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    UpdateManager.checkForUpdate(SettingsActivity.this, true);
+                }
+            });
+        }
+
         etTopWait = findViewById(R.id.etTopWait);
         etMaxScroll = findViewById(R.id.etMaxScroll);
         etCommLen = findViewById(R.id.etCommLen);
@@ -278,6 +287,8 @@ public class SettingsActivity extends Activity {
         // 从系统权限页返回后刷新开关状态；已授权且偏好为开则补发一次显示指令
         refreshFloatUi();
         refreshGroupLearnStatus();
+        // v1.97：从「安装未知应用」授权页返回后自动继续安装已下载的新版本
+        UpdateManager.promptInstallIfReady(this);
         if (FloatBall.hasPermission(this)
                 && "1".equals(Store.getPref(this, FloatBall.PREF_ON, "0"))) {
             sendFloatToggle();

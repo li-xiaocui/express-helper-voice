@@ -42,7 +42,8 @@
 3. 屏幕截图：语音打印时截屏 OCR，仅本机处理。Android 11 及以上通过无障碍服务截图（无需录屏）；Android 10 及以下使用录屏（MediaProjection / 前台服务 mediaProjection）。
 4. 悬浮窗（SYSTEM_ALERT_WINDOW）：显示悬浮球，方便切换。
 5. 通知（POST_NOTIFICATIONS）与前台服务（FOREGROUND_SERVICE / MICROPHONE，Android 10 及以下另含 MEDIA_PROJECTION）：在语音监听期间显示常驻状态通知，保持麦克风（及旧系统的录屏服务）运行，您可随时在页面内停止监听。
-6. 网络（INTERNET / ACCESS_NETWORK_STATE）：下载离线语音模型及 OCR SDK 必要通信。
+6. 网络（INTERNET / ACCESS_NETWORK_STATE）：下载离线语音模型、OCR SDK 必要通信；检查应用更新（仅访问 Gitee / GitHub 的公开版本接口获取版本号与更新说明，并下载新版本安装包，不携带您的清单、姓名、取件码等个人数据）。
+9. 安装未知应用（REQUEST_INSTALL_PACKAGES）：仅在您点击“检查更新”并确认下载新版本后，用于调起系统安装器安装新版本；申请该权限本身不会安装任何应用，也不会在未经您确认的情况下静默安装。
 7. 唤醒锁（WAKE_LOCK）与振动（VIBRATE）：语音监听/提示期间保持工作与提示。
 8. 查询桌面应用列表：仅用于设置页选择目标快递 App；本软件不申请 QUERY_ALL_PACKAGES。
 
