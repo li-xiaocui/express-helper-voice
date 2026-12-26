@@ -131,23 +131,32 @@
         android:textColor="?attr/textHint"
         android:textSize="12sp" />
 
-    <!-- v1.96：列表顶部展示本次识别到有数据的小区名（小字号，全部展开换行显示） -->
-    <TextView
-        android:id="@+id/tvCommunitySummary"
+    <!-- v1.97：列表顶部直接显示识别到有数据的小区名称（字号加大、单行显示；放不下时左右滑动）；点击小区名展开并跳到该小区 -->
+    <HorizontalScrollView
+        android:id="@+id/hsCommunitySummary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginLeft="16dp"
         android:layout_marginRight="16dp"
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_status"
-        android:lineSpacingExtra="2dp"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
-        android:paddingTop="7dp"
-        android:paddingBottom="7dp"
-        android:textColor="?attr/textSecondary"
-        android:textSize="11sp"
-        android:visibility="gone" />
+        android:fillViewport="true"
+        android:scrollbars="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvCommunitySummary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:scrollHorizontally="true"
+            android:textColor="?attr/textSecondary"
+            android:textSize="13sp" />
+    </HorizontalScrollView>
 
     <ExpandableListView
         android:id="@android:id/list"

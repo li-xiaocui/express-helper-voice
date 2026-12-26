@@ -82,6 +82,7 @@ public class SettingsActivity extends Activity {
             });
         }
 
+        etDelay = findViewById(R.id.etDelay);
         etTopWait = findViewById(R.id.etTopWait);
         etMaxScroll = findViewById(R.id.etMaxScroll);
         etCommLen = findViewById(R.id.etCommLen);

@@ -30,13 +30,6 @@
                 android:textSize="21sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="调整识别规则，修改后自动保存，无需手动确认"
-                android:textColor="?attr/headerSub"
-                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- 01 目标 APP -->
@@ -63,13 +56,6 @@
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_field" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="默认圆通“行者”；选择后立即自动保存。"
-                android:textColor="?attr/textMuted"
-                android:textSize="11sp" />
 
             <Button
                 android:id="@+id/btnAccessibility"
@@ -145,13 +131,6 @@
                     android:textStyle="bold" />
             </RadioGroup>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="默认仅今日：只保留标记“今日”的预约订单；“全部订单”不过滤日期。"
-                android:textColor="?attr/textMuted"
-                android:textSize="11sp" />
 
             <!-- 参数行 -->
             <LinearLayout
@@ -212,14 +191,6 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="132dp"
-                android:layout_marginTop="4dp"
-                android:text="点左上角时钟后等待列表回顶再滑动，至少 1000 毫秒。"
-                android:textColor="?attr/textMuted"
-                android:textSize="11sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -250,14 +221,6 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="132dp"
-                android:layout_marginTop="4dp"
-                android:text="默认 200 次，约可覆盖 180 单；列表到底会自动停止。"
-                android:textColor="?attr/textMuted"
-                android:textSize="11sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"

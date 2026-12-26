@@ -14,6 +14,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
 import android.os.Handler;
@@ -21,9 +22,13 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
@@ -39,6 +44,7 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ExpandableListView;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -61,6 +67,7 @@ public class MainActivity extends ExpandableListActivity {
     private MyAdapter adapter;
     private TextView tvStatus;
     private TextView tvCommunitySummary;
+    private HorizontalScrollView hsCommunitySummary;
 
     /** 当前已应用的皮肤；设置页切换后返回时据此重建页面。 */
     private String appliedSkinId = null;
@@ -198,6 +205,12 @@ public class MainActivity extends ExpandableListActivity {
 
         tvStatus = findViewById(R.id.tvStatus);
         tvCommunitySummary = findViewById(R.id.tvCommunitySummary);
+        hsCommunitySummary = findViewById(R.id.hsCommunitySummary);
+        if (tvCommunitySummary != null) {
+            // 小区名为可点击文本：点击后展开对应分组并滚动到该小区
+            tvCommunitySummary.setMovementMethod(LinkMovementMethod.getInstance());
+            tvCommunitySummary.setHighlightColor(Color.TRANSPARENT);
+        }
         // 首页副标题动态附加版本号，避免升级后忘记改死文字。
         TextView tvSubtitle = findViewById(R.id.tvSubtitle);
         if (tvSubtitle != null) {
@@ -484,24 +497,55 @@ public class MainActivity extends ExpandableListActivity {
         updateCommunitySummary();
     }
 
-    /** v1.96：列表顶部展示本次识别到有数据的小区名称（小字号，全部展开换行显示）。 */
+    /** v1.97：列表顶部直接显示本次识别到有数据的小区名（单行，放不下可左右滑动）；每个小区名可点击，展开并跳到该小区。 */
     private void updateCommunitySummary() {
         if (tvCommunitySummary == null) return;
-        StringBuilder sb = new StringBuilder();
-        for (String g : groups) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        final int accent = Skin.color(this, R.attr.accent);
+        for (int i = 0; i < groups.size(); i++) {
+            final String g = groups.get(i);
             if (g == null) continue;
             if ("其他".equals(g) || "未分类小区".equals(g)) continue;
             List<Customer> cs = children.get(g);
             if (cs == null || cs.isEmpty()) continue;
-            if (sb.length() > 0) sb.append(" · ");
+            if (sb.length() > 0) sb.append("   ");
+            int start = sb.length();
             sb.append(g);
+            sb.setSpan(new ClickableSpan() {
+                @Override public void onClick(View widget) { jumpToCommunity(g); }
+                @Override public void updateDrawState(TextPaint ds) {
+                    ds.setColor(accent);
+                    ds.setFakeBoldText(true);
+                    ds.setUnderlineText(false);
+                }
+            }, start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         if (sb.length() == 0) {
             tvCommunitySummary.setVisibility(View.GONE);
+            if (hsCommunitySummary != null) hsCommunitySummary.setVisibility(View.GONE);
         } else {
-            tvCommunitySummary.setText("识别到的小区：" + sb.toString());
+            tvCommunitySummary.setText(sb);
             tvCommunitySummary.setVisibility(View.VISIBLE);
+            if (hsCommunitySummary != null) {
+                hsCommunitySummary.setVisibility(View.VISIBLE);
+                hsCommunitySummary.scrollTo(0, 0);
+            }
         }
+    }
+
+    /** 点击顶部小区名：若该分组折叠则先展开，再把列表滚动到该小区所在分组位置。 */
+    private void jumpToCommunity(String groupName) {
+        ExpandableListView lv = getExpandableListView();
+        if (lv == null || groupName == null) return;
+        final int idx = groups.indexOf(groupName);
+        if (idx < 0) return;
+        if (!lv.isGroupExpanded(idx)) lv.expandGroup(idx);
+        final int flat = lv.getFlatListPosition(ExpandableListView.getPackedPositionForGroup(idx));
+        lv.post(new Runnable() {
+            @Override public void run() {
+                lv.smoothScrollToPositionFromTop(flat, 0);
+            }
+        });
     }
 
     /** 组内排序：未勾在上、已勾在下；再按楼栋-单元-房号。 */
