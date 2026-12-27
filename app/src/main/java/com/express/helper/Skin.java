@@ -8,7 +8,7 @@ import android.util.TypedValue;
 /**
  * 皮肤（主题）管理。
  *
- * v1.77：与语音打印模块统一主题。
+ * v2.01：三套主题统一改为与桌面图标同款的暖橙配色系。
  * - 主题只有三套：fresh（青绿清爽）/ hyper（柔和紫）/ dark（深色控制台），
  *   与 ThemeManager.kt 里的配色完全一致，并分别对应 styles.xml 的
  *   AppTheme / AppTheme.Hyper / AppTheme.Dark。
@@ -29,11 +29,11 @@ public final class Skin {
     public static final String ID_DARK = "dark";
 
     public static final String[] IDS = {ID_FRESH, ID_HYPER, ID_DARK};
-    public static final String[] NAMES = {"青绿清爽", "柔和紫", "深色控制台"};
+    public static final String[] NAMES = {"暖橙", "焦糖暖棕", "暖夜橙"};
     public static final String[] DESCS = {
-            "白底卡片 + 深青绿主色，清爽耐看（默认）",
-            "淡紫底 + 紫罗兰主色，柔和年轻",
-            "深色底 + 薄荷绿强调，夜间护眼"
+            "奶油底 + 图标同款暖橙，明亮温暖（默认）",
+            "浅杏底 + 焦糖棕橙，沉稳耐看",
+            "深咖底 + 暖橙强调，夜间护眼"
     };
 
     private static final int[] THEMES = {

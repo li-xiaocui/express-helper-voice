@@ -16,8 +16,9 @@ android {
         // v1.98 code99（内容同 v1.97，仅提升版本号用于验证应用内在线更新流程）。
         // v1.99 code100（设置页“问题反馈”：填写反馈并可选附带最近 5 天调试日志，免登录提交到开源仓库 Issue；App 直连 Gitee 开放接口创建公开 Issue（无需服务器），内置仅 issues 权限的 Gitee 令牌；按用户要求日志原样上传、不做脱敏；正文按 UTF-8 字节控制在约 52KB 内，超出保留最新日志）。
         // v2.00 code101（问题反馈页精简：删除勾选框下方日志大小提示与提交说明两处小字，其余不变）。
-        versionCode 101
-        versionName "2.00"
+        // v2.01 code102（首页重设计：开始识别/语音打印改为两个正方形大按钮，语音打印只作监听开关；统计行去掉“（勾选排末尾）”，清除已勾选移到统计行右侧；主题三套配色改为图标同款暖橙系；设置页分“取件清单 / 语音打印”两栏，语音打印的设置内容迁入设置页；native 库压缩使安装包由 50MB 降至约 23MB；模型保持首次使用时在线下载、升级不重下；模型下载并行连接 8→16）。
+        versionCode 102
+        versionName "2.01"
 
         // 只打包手机常用架构，避免把 x86/x86_64 的推理库也塞进包里（省 ~90MB）
         ndk {
@@ -32,6 +33,13 @@ android {
     // 否则 native 层 AAssetManager 无法正确读取导致进程 abort（v1.3 闪退根因之一）。
     androidResources {
         noCompress 'onnx', 'txt'
+    }
+
+    // v2.01：压缩 native 库（.so 以 deflate 存入 APK，安装时再解压），显著减小安装包体积
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 
     // 交付包文件名自动带版本号：PickCodeVoice-v1.9-debug.apk

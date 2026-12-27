@@ -103,7 +103,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="语音打印页说出 4 位取件码，自动搜索该订单并打印，全程不用手输。"
+                        android:text="点首页「语音打印」开启监听，说出 4 位取件码即自动搜索该订单并打印，全程不用手输；模型与引擎在「设置 → 语音打印」里配置。"
                         android:textColor="?attr/textSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>

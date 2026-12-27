@@ -47,61 +47,61 @@ data class Theme(
  */
 object ThemeManager {
 
-    /** A · 青绿清爽：白底卡片 + 深青绿主色，默认主题 */
+    /** A · 暖橙：与桌面图标同款配色（奶油底 + 图标橙主色），默认主题 */
     val FRESH = Theme(
         id = "fresh",
-        name = "青绿清爽",
-        background = 0xFFF3F7F5.toInt(),
+        name = "暖橙",
+        background = 0xFFFFF9EE.toInt(),
         surface = 0xFFFFFFFF.toInt(),
-        surfaceAlt = 0xFFE7F4EF.toInt(),
-        primary = 0xFF0B7C68.toInt(),
+        surfaceAlt = 0xFFFFF1DB.toInt(),
+        primary = 0xFFE87F0A.toInt(),
         onPrimary = 0xFFFFFFFF.toInt(),
-        accent = 0xFF0E9F7E.toInt(),
-        textPrimary = 0xFF16241F.toInt(),
-        textSecondary = 0xFF5C6F69.toInt(),
-        border = 0xFFE1EAE6.toInt(),
-        success = 0xFF0E9F6E.toInt(),
+        accent = 0xFFF29A25.toInt(),
+        textPrimary = 0xFF2B1D0E.toInt(),
+        textSecondary = 0xFF7A6248.toInt(),
+        border = 0xFFF3E2C8.toInt(),
+        success = 0xFF2E9E5B.toInt(),
         warning = 0xFFC2700A.toInt(),
         toolbar = 0xFFFFFFFF.toInt(),
-        statusBar = 0xFF0A6656.toInt()
+        statusBar = 0xFFB85C00.toInt()
     )
 
-    /** B · 柔和紫：淡紫底 + 紫罗兰主色，年轻一点 */
+    /** B · 焦糖暖棕：深一档的图标橙棕，沉稳些 */
     val HYPER = Theme(
         id = "hyper",
-        name = "柔和紫",
-        background = 0xFFF7F5FC.toInt(),
+        name = "焦糖暖棕",
+        background = 0xFFFBF5EC.toInt(),
         surface = 0xFFFFFFFF.toInt(),
-        surfaceAlt = 0xFFEFE9FF.toInt(),
-        primary = 0xFF6A4FD8.toInt(),
+        surfaceAlt = 0xFFF6E7D3.toInt(),
+        primary = 0xFFB8611A.toInt(),
         onPrimary = 0xFFFFFFFF.toInt(),
-        accent = 0xFF7C5CE6.toInt(),
-        textPrimary = 0xFF1B1725.toInt(),
-        textSecondary = 0xFF6A6478.toInt(),
-        border = 0xFFE7E0F5.toInt(),
-        success = 0xFF1E9E6A.toInt(),
+        accent = 0xFFD9832F.toInt(),
+        textPrimary = 0xFF2A1B10.toInt(),
+        textSecondary = 0xFF6B5540.toInt(),
+        border = 0xFFEBDAC6.toInt(),
+        success = 0xFF2E9E5B.toInt(),
         warning = 0xFFB9760C.toInt(),
         toolbar = 0xFFFFFFFF.toInt(),
-        statusBar = 0xFF4F39B0.toInt()
+        statusBar = 0xFF8A4510.toInt()
     )
 
-    /** C · 深色控制台：深色底 + 薄荷绿强调，夜间护眼 */
+    /** C · 暖夜橙：深咖底 + 图标橙强调，夜间护眼 */
     val DARK = Theme(
         id = "dark",
-        name = "深色控制台",
-        background = 0xFF12151A.toInt(),
-        surface = 0xFF1B2028.toInt(),
-        surfaceAlt = 0xFF232A35.toInt(),
-        primary = 0xFF17A67B.toInt(),
+        name = "暖夜橙",
+        background = 0xFF17120E.toInt(),
+        surface = 0xFF221A14.toInt(),
+        surfaceAlt = 0xFF2E241B.toInt(),
+        primary = 0xFFF2992A.toInt(),
         onPrimary = 0xFFFFFFFF.toInt(),
-        accent = 0xFF34D39E.toInt(),
-        textPrimary = 0xFFEDF2F7.toInt(),
-        textSecondary = 0xFF97A3B4.toInt(),
-        border = 0xFF2D3745.toInt(),
+        accent = 0xFFFFB24D.toInt(),
+        textPrimary = 0xFFF6EEE4.toInt(),
+        textSecondary = 0xFFCDBBA6.toInt(),
+        border = 0xFF3E3024.toInt(),
         success = 0xFF3DDC97.toInt(),
-        warning = 0xFFE5AD4A.toInt(),
-        toolbar = 0xFF1B2028.toInt(),
-        statusBar = 0xFF0B1E18.toInt()
+        warning = 0xFFFBBF24.toInt(),
+        toolbar = 0xFF221A14.toInt(),
+        statusBar = 0xFF2A1A0B.toInt()
     )
 
     val ALL = listOf(FRESH, HYPER, DARK)
