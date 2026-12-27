@@ -10,11 +10,9 @@ import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
-import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import java.nio.charset.StandardCharsets;
 
 /**
  * v1.99：问题反馈页。
@@ -27,7 +25,6 @@ public class FeedbackActivity extends Activity {
     private CheckBox cbLogs;
     private Button btnSubmit;
     private TextView tvStatus;
-    private TextView tvLogInfo;
     private String logsCache = "";
     private boolean submitting = false;
 
@@ -46,34 +43,13 @@ public class FeedbackActivity extends Activity {
         cbLogs = findViewById(R.id.cbFeedbackLogs);
         btnSubmit = findViewById(R.id.btnFeedbackSubmit);
         tvStatus = findViewById(R.id.tvFeedbackStatus);
-        tvLogInfo = findViewById(R.id.tvFeedbackLogInfo);
 
         logsCache = FeedbackManager.buildLogs(this);
         cbLogs.setChecked(true);
-        updateLogInfo();
-        cbLogs.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                updateLogInfo();
-            }
-        });
 
         btnSubmit.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { doSubmit(); }
         });
-    }
-
-    private void updateLogInfo() {
-        if (tvLogInfo == null || cbLogs == null) return;
-        if (TextUtils.isEmpty(logsCache)) {
-            tvLogInfo.setText("本机暂无调试日志可附带");
-            return;
-        }
-        if (cbLogs.isChecked()) {
-            int kb = Math.max(1, logsCache.getBytes(StandardCharsets.UTF_8).length / 1024);
-            tvLogInfo.setText("将附带最近 5 天的扫描清单与语音打印调试日志（约 " + kb + " KB）");
-        } else {
-            tvLogInfo.setText("不附带调试日志，仅提交反馈文字与机型、系统版本");
-        }
     }
 
     private void doSubmit() {

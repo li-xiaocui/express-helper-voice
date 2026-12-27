@@ -55,20 +55,25 @@
 
 | 项目 | 内容 |
 |---|---|
-| 最新版本 | **v1.99**（versionCode 100，2026-12-27） |
-| 安装包 | `圆通行者取件助手v1.99.apk`（约 48 MB，仅 `arm64-v8a`，安装后名称仍为「取件助手」），见本仓库 Releases 页面附件 |
+| 最新版本 | **v2.00**（versionCode 101，2026-12-27） |
+| 安装包 | `圆通行者取件助手v2.00.apk`（约 48 MB，仅 `arm64-v8a`，安装后名称仍为「取件助手」），见本仓库 Releases 页面附件 |
 | 下载地址 | [Gitee Releases](https://gitee.com/geeksite_949/express-helper-voice/releases)（国内推荐） · [GitHub Releases](https://github.com/li-xiaocui/express-helper-voice/releases) |
 | 系统要求 | Android 8.0（API 26）及以上；仅适配圆通「行者」Android 版界面 |
 | 实测机型 | Redmi M2007J17C（Android 12 / MIUI，1080×2400）、小米 14（Android 17 / 澎湃 OS） |
-| SHA-256 | `0F7D3E5206D2BDEE56B505CE6A376FDE2382358064670B7AB15049D0D687675D` |
+| SHA-256 | `88B053BFD2BD6A94FB263CF7E681C84A758CDAC1B35435D77D78F49F80FCB0F6` |
 | 签名说明 | 发布包使用固定签名，后续版本可**覆盖安装并保留本地数据**；若提示签名不一致，请先备份后卸载旧包 |
 
 ```bash
 # 也可通过 adb 安装 / 覆盖升级
-adb install -r 圆通行者取件助手v1.99.apk
+adb install -r 圆通行者取件助手v2.00.apk
 ```
 
 > 本应用采用**开源 + 直接分发 APK** 的方式，未上架国内应用商店。请只从 [Gitee Releases](https://gitee.com/geeksite_949/express-helper-voice/releases) 或 [GitHub Releases](https://github.com/li-xiaocui/express-helper-voice/releases) 下载，勿轻信第三方转载包。
+
+**v2.00 更新**
+
+- **问题反馈页精简**：删除勾选框下方“将附带最近 5 天的扫描清单与语音打印调试日志（约 XX KB）”提示，以及提交按钮上方“提交后，反馈会以 Issue 形式公开发布…”说明文字；页面只保留顶部一句填写说明、输入框、日志勾选框与提交按钮；
+- 其余功能与 v1.99 完全一致。
 
 **v1.99 更新**
 
