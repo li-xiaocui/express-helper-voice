@@ -55,20 +55,29 @@
 
 | 项目 | 内容 |
 |---|---|
-| 最新版本 | **v2.00**（versionCode 101，2026-12-27） |
-| 安装包 | `圆通行者取件助手v2.00.apk`（约 48 MB，仅 `arm64-v8a`，安装后名称仍为「取件助手」），见本仓库 Releases 页面附件 |
+| 最新版本 | **v2.01**（versionCode 102，2026-12-27） |
+| 安装包 | `圆通行者取件助手v2.01.apk`（约 22 MB，仅 `arm64-v8a`，安装后名称仍为「取件助手」），见本仓库 Releases 页面附件 |
 | 下载地址 | [Gitee Releases](https://gitee.com/geeksite_949/express-helper-voice/releases)（国内推荐） · [GitHub Releases](https://github.com/li-xiaocui/express-helper-voice/releases) |
 | 系统要求 | Android 8.0（API 26）及以上；仅适配圆通「行者」Android 版界面 |
 | 实测机型 | Redmi M2007J17C（Android 12 / MIUI，1080×2400）、小米 14（Android 17 / 澎湃 OS） |
-| SHA-256 | `88B053BFD2BD6A94FB263CF7E681C84A758CDAC1B35435D77D78F49F80FCB0F6` |
+| SHA-256 | `89F8E338EDBA73D28F9D08BA1D6C8DB52D54623112CD7E0FE3AEA908D7D0B6D9` |
 | 签名说明 | 发布包使用固定签名，后续版本可**覆盖安装并保留本地数据**；若提示签名不一致，请先备份后卸载旧包 |
 
 ```bash
 # 也可通过 adb 安装 / 覆盖升级
-adb install -r 圆通行者取件助手v2.00.apk
+adb install -r 圆通行者取件助手v2.01.apk
 ```
 
 > 本应用采用**开源 + 直接分发 APK** 的方式，未上架国内应用商店。请只从 [Gitee Releases](https://gitee.com/geeksite_949/express-helper-voice/releases) 或 [GitHub Releases](https://github.com/li-xiaocui/express-helper-voice/releases) 下载，勿轻信第三方转载包。
+
+**v2.01 更新**
+
+- **首页重新设计**：「开始识别」「语音打印」改为两个正方形大按钮（图标 + 标题 + 说明/状态）；「语音打印」按钮改为监听开关，点一下直接开启/停止语音监听（长按打开语音打印设置）；
+- **列表统计行**：去掉「（勾选排末尾）」，把「清除已勾选」按钮移到统计行右侧原括号位置；
+- **主题配色**：三套主题统一改为与桌面图标同款的暖橙配色系（暖橙 / 焦糖暖棕 / 暖夜橙）；
+- **设置页分两栏**：「取件清单」与「语音打印」两个分栏，语音打印的识别引擎、模型下载、目标App配置、语速等都移到设置页「语音打印」栏；
+- **安装包瘦身**：native 库改为压缩存放，安装包从约 48 MB 降到约 22 MB；语音模型仍为首次使用时在线下载（多线程并发 8→16），保存在应用私有目录，升级/覆盖安装不会重新下载；
+- 问题反馈页两处说明小字已删除；其余功能不变。
 
 **v2.00 更新**
 

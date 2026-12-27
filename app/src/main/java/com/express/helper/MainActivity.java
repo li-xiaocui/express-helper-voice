@@ -45,6 +45,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ExpandableListView;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -193,7 +194,7 @@ public class MainActivity extends ExpandableListActivity {
         String s = "共 " + groups.size() + " 个小区 / " + allCustomers.size()
                 + " 位客户 · " + totalItems() + " 件";
         if (warn > 0) s += " · 淡黄 " + warn + " 条待核";
-        return s + "（勾选排末尾）";
+        return s;
     }
 
     @Override
@@ -222,11 +223,11 @@ public class MainActivity extends ExpandableListActivity {
                 tvSubtitle.setText("按小区归类，核对更快 · v" + ver);
             }
         }
-        Button btnStart = findViewById(R.id.btnStart);
+        View btnStart = findViewById(R.id.btnStart);
         Button btnHistory = findViewById(R.id.btnHistory);
         Button btnSettings = findViewById(R.id.btnSettings);
-        Button btnClear = findViewById(R.id.btnClearDone);
-        Button btnRaw = findViewById(R.id.btnRaw);
+        View btnClear = findViewById(R.id.btnClearDone);
+        View btnRaw = findViewById(R.id.btnRaw);
 
         adapter = new MyAdapter();
         setListAdapter(adapter);
@@ -246,14 +247,29 @@ public class MainActivity extends ExpandableListActivity {
                 startActivity(new Intent(MainActivity.this, SettingsActivity.class));
             }
         });
-        // v2.0：首页原来的“日志文件”按钮改为“语音打印”入口，点击进入语音打印工具界面。
-        // 日志文件功能仍保留在“设置”页里，未丢失。
+        // v2.01：首页「语音打印」大按钮只作为开关：点一下开启/停止语音监听；
+        // 语音引擎、模型与目标App等配置统一在「设置 → 语音打印」里。长按打开语音打印设置。
         btnRaw.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this,
-                        com.express.helper.voice.MainActivity.class));
+                if (!Privacy.isAgreed(MainActivity.this)) return;
+                com.express.helper.voice.VoiceQuickToggle.toggle(MainActivity.this);
+                refreshVoiceTile();
+                animHandler.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        if (!isFinishing() && !isDestroyed()) refreshVoiceTile();
+                    }
+                }, 650);
             }
         });
+        btnRaw.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                Intent i = new Intent(MainActivity.this, SettingsActivity.class);
+                i.putExtra("tab", "voice");
+                startActivity(i);
+                return true;
+            }
+        });
+        refreshVoiceTile();
         btnClear.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { clearDone(); }
         });
@@ -307,9 +323,21 @@ public class MainActivity extends ExpandableListActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (com.express.helper.voice.VoiceQuickToggle.onActivityResult(this, requestCode, resultCode, data)) {
+            refreshVoiceTile();
+            return;
+        }
         if (requestCode == REQ_FEATURE_GUIDE) {
             // 导览结束（无障碍提示改为在点“开始识别”时按需弹出，返回时不再主动弹窗）
             introDialogShowing = false;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (com.express.helper.voice.VoiceQuickToggle.onRequestPermissionsResult(this, requestCode, grantResults)) {
+            refreshVoiceTile();
         }
     }
 
@@ -367,6 +395,7 @@ public class MainActivity extends ExpandableListActivity {
         if (!Privacy.isAgreed(this)) return;
         registerDone();
         reload();
+        refreshVoiceTile();
         // v1.97：若更新包已下载且安装权限已授予，返回前台后自动继续调起系统安装器；
         // 并每天自动静默检查一次新版本（发现新版才弹窗，失败不打扰）。
         UpdateManager.promptInstallIfReady(this);
@@ -450,6 +479,27 @@ public class MainActivity extends ExpandableListActivity {
                 .setComponent(new ComponentName(this, StartReceiver.class)));
         startActivity(launch);
         tvStatus.setText("已发送抓取指令，正在等待服务响应…");
+    }
+
+    /** v2.01：根据语音监听是否在运行，刷新首页「语音打印」方形按钮的选中态与文案。 */
+    private void refreshVoiceTile() {
+        View tile = findViewById(R.id.btnRaw);
+        if (tile == null) return;
+        boolean running = com.express.helper.voice.VoiceQuickToggle.isRunning(this);
+        tile.setSelected(running);
+        int onPrimary = Skin.color(this, R.attr.onPrimary);
+        int accent = Skin.color(this, R.attr.accent);
+        int muted = Skin.color(this, R.attr.textMuted);
+        int fg = running ? onPrimary : accent;
+        ImageView icon = findViewById(R.id.ivVoiceIcon);
+        TextView title = findViewById(R.id.tvVoiceTitle);
+        TextView state = findViewById(R.id.tvVoiceState);
+        if (icon != null) icon.setColorFilter(fg);
+        if (title != null) title.setTextColor(fg);
+        if (state != null) {
+            state.setText(running ? "监听中 · 点按停止" : "已关闭 · 点按开启");
+            state.setTextColor(running ? onPrimary : muted);
+        }
     }
 
     private void clearDone() {

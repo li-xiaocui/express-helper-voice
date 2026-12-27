@@ -19,6 +19,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.Switch;
@@ -38,6 +39,10 @@ public class SettingsActivity extends Activity {
 
     private Spinner spApp;
     private EditText etDelay, etTopWait, etMaxScroll, etCommLen, etCommunities;
+    /** v2.01：设置分两栏（取件清单 / 语音打印），语音打印栏内容由 VoiceSettingsPanel 动态构建 */
+    private LinearLayout panelSettingsList, panelSettingsVoice;
+    private RadioGroup rgSettingsTab;
+    private com.express.helper.voice.VoiceSettingsPanel voicePanel;
     private RadioGroup rgDateFilter;
     private Switch swFloatBall;
     private TextView tvFloatHint;
@@ -49,6 +54,20 @@ public class SettingsActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
         setTitle("设置");
+
+        // v2.01：顶部两栏切换 —— 取件清单设置 / 语音打印设置
+        rgSettingsTab = findViewById(R.id.rgSettingsTab);
+        panelSettingsList = findViewById(R.id.panelSettingsList);
+        panelSettingsVoice = findViewById(R.id.panelSettingsVoice);
+        voicePanel = new com.express.helper.voice.VoiceSettingsPanel(this, panelSettingsVoice);
+        final boolean startVoiceTab = "voice".equals(getIntent().getStringExtra("tab"));
+        if (startVoiceTab) rgSettingsTab.check(R.id.rbSettingsVoice);
+        applySettingsTab(startVoiceTab);
+        rgSettingsTab.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(RadioGroup group, int checkedId) {
+                applySettingsTab(checkedId == R.id.rbSettingsVoice);
+            }
+        });
 
         spApp = findViewById(R.id.spApp);
         // v1.81：关于与合规入口（版本/开发者/备案号/隐私政策）
@@ -293,8 +312,15 @@ public class SettingsActivity extends Activity {
                 : "已学习 " + n + " 人（清除全部数据不会删除这些记录）");
     }
 
+    private void applySettingsTab(boolean voice) {
+        if (panelSettingsList != null) panelSettingsList.setVisibility(voice ? View.GONE : View.VISIBLE);
+        if (panelSettingsVoice != null) panelSettingsVoice.setVisibility(voice ? View.VISIBLE : View.GONE);
+        if (voice && voicePanel != null) voicePanel.onShown();
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        if (voicePanel != null) voicePanel.refresh();
         // 从系统权限页返回后刷新开关状态；已授权且偏好为开则补发一次显示指令
         refreshFloatUi();
         refreshGroupLearnStatus();
@@ -304,6 +330,11 @@ public class SettingsActivity extends Activity {
                 && "1".equals(Store.getPref(this, FloatBall.PREF_ON, "0"))) {
             sendFloatToggle();
         }
+    }
+
+    @Override protected void onDestroy() {
+        if (voicePanel != null) voicePanel.release();
+        super.onDestroy();
     }
 
     private void toast(String s) {

@@ -30,7 +30,7 @@ object ModelDownloader {
         fun onDownloadDone(modelId: String, ok: Boolean, message: String)
     }
 
-    private const val PARALLEL_CONNECTIONS = 8
+    private const val PARALLEL_CONNECTIONS = 16
     private const val MIN_PARALLEL_SIZE = 4L * 1024 * 1024  // 超过 4MB 才分段
     private const val BLOCK_SIZE = 2L * 1024 * 1024         // 每块 2MB，动态领取
 
