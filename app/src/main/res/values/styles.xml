@@ -63,62 +63,6 @@
         <item name="cdOverdue">#9E1B1B</item>
     </style>
 
-    <!-- ================= B 柔和紫（hyper） ================= -->
-    <style name="AppTheme.Hyper" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">#B8611A</item>
-        <item name="android:colorPrimaryDark">#8A4510</item>
-        <item name="android:colorAccent">#D9832F</item>
-        <item name="android:windowBackground">#FBF5EC</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#8A4510</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
-
-        <item name="windowBg">#FBF5EC</item>
-        <item name="headerStart">#9A4E12</item>
-        <item name="headerEnd">#C8782A</item>
-        <item name="onPrimary">#FFFFFF</item>
-        <item name="headerSub">#F6DFC6</item>
-        <item name="accent">#A85614</item>
-        <item name="accentBright">#C8782A</item>
-        <item name="accentDeep">#7A3C0C</item>
-        <item name="cardBg">#FFFFFF</item>
-        <item name="cardBorder">#EBDAC6</item>
-        <item name="fieldBg">#FAF2E8</item>
-        <item name="fieldBorder">#E4D1B9</item>
-        <item name="groupBg">#F6E9D9</item>
-        <item name="textPrimary">#2A1B10</item>
-        <item name="textSecondary">#5A4636</item>
-        <item name="textMuted">#8D7863</item>
-        <item name="textHint">#836F5B</item>
-        <item name="ghostBg">#F7EBDD</item>
-        <item name="ghostBorder">#E3CBAE</item>
-        <item name="primaryBtnStart">#B8611A</item>
-        <item name="primaryBtnEnd">#D98A3A</item>
-        <item name="primaryBtnPressed">#8A4510</item>
-        <item name="segUncheckedBg">#FFFFFF</item>
-        <item name="segUncheckedBorder">#E4D1B9</item>
-        <item name="vanishedBg">#FFF5CC</item>
-        <item name="vanishedBorder">#E8CE7A</item>
-        <item name="iconBg">#F6E9D9</item>
-        <item name="iconFg">#A85614</item>
-        <item name="statusBg">#FFFFFF</item>
-        <item name="statusBorder">#EBDAC6</item>
-        <item name="danger">#B3A491</item>
-        <item name="headerBtnBg">#26FFFFFF</item>
-        <item name="headerBtnBorder">#8CFFFFFF</item>
-        <item name="headerBtnPressBg">#3DFFFFFF</item>
-        <item name="headerBtnPressBorder">#B3FFFFFF</item>
-        <item name="doneGray">#B5A898</item>
-        <item name="countText">#8D7863</item>
-        <item name="dialogText">#2A1B10</item>
-        <item name="dialogHint">#9A8773</item>
-        <item name="infoText">#836F5B</item>
-        <item name="cdSafe">#2E9E5B</item>
-        <item name="cdOrange">#E08A0B</item>
-        <item name="cdOrangeRed">#E0630B</item>
-        <item name="cdRed">#D93636</item>
-        <item name="cdOverdue">#9E1B1B</item>
-    </style>
 
     <!-- ================= C 深色控制台（dark） ================= -->
     <style name="AppTheme.Dark" parent="@android:style/Theme.Material.NoActionBar">
@@ -176,4 +120,236 @@
         <item name="cdRed">#F87171</item>
         <item name="cdOverdue">#F43F5E</item>
     </style>
+
+    <!-- ================= v2.02 新增 4 套风格（与 ThemeManager.kt / Skin.java 顺序一致） ================= -->
+
+
+    <!-- E 薄荷绿（mint） -->
+    <style name="AppTheme.Mint" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#12A574</item>
+        <item name="android:colorPrimaryDark">#0B7A55</item>
+        <item name="android:colorAccent">#16B884</item>
+        <item name="android:windowBackground">#F1FBF6</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#0B7A55</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+
+        <item name="windowBg">#F1FBF6</item>
+        <item name="headerStart">#0E9F6E</item>
+        <item name="headerEnd">#2FC08B</item>
+        <item name="onPrimary">#FFFFFF</item>
+        <item name="headerSub">#D2F3E4</item>
+        <item name="accent">#12A574</item>
+        <item name="accentBright">#16B884</item>
+        <item name="accentDeep">#0B7A55</item>
+        <item name="cardBg">#FFFFFF</item>
+        <item name="cardBorder">#D2EFE2</item>
+        <item name="fieldBg">#F4FCF8</item>
+        <item name="fieldBorder">#C8E9DA</item>
+        <item name="groupBg">#DCF5EA</item>
+        <item name="textPrimary">#10271F</item>
+        <item name="textSecondary">#3A5A4E</item>
+        <item name="textMuted">#678278</item>
+        <item name="textHint">#5F7A70</item>
+        <item name="ghostBg">#E8F8F0</item>
+        <item name="ghostBorder">#C6E6D6</item>
+        <item name="primaryBtnStart">#12A574</item>
+        <item name="primaryBtnEnd">#35C591</item>
+        <item name="primaryBtnPressed">#0B7A55</item>
+        <item name="segUncheckedBg">#FFFFFF</item>
+        <item name="segUncheckedBorder">#C8E9DA</item>
+        <item name="vanishedBg">#FFF6D6</item>
+        <item name="vanishedBorder">#E9CE7C</item>
+        <item name="iconBg">#DCF5EA</item>
+        <item name="iconFg">#0E9670</item>
+        <item name="statusBg">#FFFFFF</item>
+        <item name="statusBorder">#D2EFE2</item>
+        <item name="danger">#9BB0A7</item>
+        <item name="headerBtnBg">#26FFFFFF</item>
+        <item name="headerBtnBorder">#8CFFFFFF</item>
+        <item name="headerBtnPressBg">#3DFFFFFF</item>
+        <item name="headerBtnPressBorder">#B3FFFFFF</item>
+        <item name="doneGray">#A9BDB4</item>
+        <item name="countText">#678278</item>
+        <item name="dialogText">#10271F</item>
+        <item name="dialogHint">#749086</item>
+        <item name="infoText">#5F7A70</item>
+        <item name="cdSafe">#2E9E5B</item>
+        <item name="cdOrange">#E08A0B</item>
+        <item name="cdOrangeRed">#E0630B</item>
+        <item name="cdRed">#D93636</item>
+        <item name="cdOverdue">#9E1B1B</item>
+    </style>
+
+    <!-- F 樱花粉（sakura） -->
+    <style name="AppTheme.Sakura" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#D94A7C</item>
+        <item name="android:colorPrimaryDark">#B03260</item>
+        <item name="android:colorAccent">#EC6F96</item>
+        <item name="android:windowBackground">#FFF4F7</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#B03260</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+
+        <item name="windowBg">#FFF4F7</item>
+        <item name="headerStart">#DB4A7C</item>
+        <item name="headerEnd">#F07FA3</item>
+        <item name="onPrimary">#FFFFFF</item>
+        <item name="headerSub">#FFE0EA</item>
+        <item name="accent">#D94A7C</item>
+        <item name="accentBright">#EC6F96</item>
+        <item name="accentDeep">#B03260</item>
+        <item name="cardBg">#FFFFFF</item>
+        <item name="cardBorder">#F7D9E3</item>
+        <item name="fieldBg">#FFF7F9</item>
+        <item name="fieldBorder">#F2CBD8</item>
+        <item name="groupBg">#FCE3EB</item>
+        <item name="textPrimary">#33141F</item>
+        <item name="textSecondary">#6B3F4F</item>
+        <item name="textMuted">#9A7583</item>
+        <item name="textHint">#8F6C7A</item>
+        <item name="ghostBg">#FDEBF1</item>
+        <item name="ghostBorder">#F3CFDB</item>
+        <item name="primaryBtnStart">#D94A7C</item>
+        <item name="primaryBtnEnd">#EE7C9F</item>
+        <item name="primaryBtnPressed">#B03260</item>
+        <item name="segUncheckedBg">#FFFFFF</item>
+        <item name="segUncheckedBorder">#F2CBD8</item>
+        <item name="vanishedBg">#FFF6D6</item>
+        <item name="vanishedBorder">#E9CE7C</item>
+        <item name="iconBg">#FCE3EB</item>
+        <item name="iconFg">#C93F70</item>
+        <item name="statusBg">#FFFFFF</item>
+        <item name="statusBorder">#F7D9E3</item>
+        <item name="danger">#B79AA4</item>
+        <item name="headerBtnBg">#26FFFFFF</item>
+        <item name="headerBtnBorder">#8CFFFFFF</item>
+        <item name="headerBtnPressBg">#3DFFFFFF</item>
+        <item name="headerBtnPressBorder">#B3FFFFFF</item>
+        <item name="doneGray">#C4ACB5</item>
+        <item name="countText">#9A7583</item>
+        <item name="dialogText">#33141F</item>
+        <item name="dialogHint">#A58390</item>
+        <item name="infoText">#8F6C7A</item>
+        <item name="cdSafe">#2E9E5B</item>
+        <item name="cdOrange">#E08A0B</item>
+        <item name="cdOrangeRed">#E0630B</item>
+        <item name="cdRed">#D93636</item>
+        <item name="cdOverdue">#9E1B1B</item>
+    </style>
+
+    <!-- G 深海蓝（ocean，深色） -->
+    <style name="AppTheme.Ocean" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#3B82F6</item>
+        <item name="android:colorPrimaryDark">#070D18</item>
+        <item name="android:colorAccent">#60A5FA</item>
+        <item name="android:windowBackground">#0B1220</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#070D18</item>
+        <item name="android:navigationBarColor">#0B1220</item>
+
+        <item name="windowBg">#0B1220</item>
+        <item name="headerStart">#16294A</item>
+        <item name="headerEnd">#1E3A66</item>
+        <item name="onPrimary">#FFFFFF</item>
+        <item name="headerSub">#BFD6F5</item>
+        <item name="accent">#60A5FA</item>
+        <item name="accentBright">#3B82F6</item>
+        <item name="accentDeep">#93C5FD</item>
+        <item name="cardBg">#111B2E</item>
+        <item name="cardBorder">#24344D</item>
+        <item name="fieldBg">#0E1728</item>
+        <item name="fieldBorder">#2A3D5A</item>
+        <item name="groupBg">#16243B</item>
+        <item name="textPrimary">#E8F1FF</item>
+        <item name="textSecondary">#A9BEDB</item>
+        <item name="textMuted">#8DA3C0</item>
+        <item name="textHint">#9DB2CE</item>
+        <item name="ghostBg">#142035</item>
+        <item name="ghostBorder">#2B3F5E</item>
+        <item name="primaryBtnStart">#2563EB</item>
+        <item name="primaryBtnEnd">#3B82F6</item>
+        <item name="primaryBtnPressed">#1D4ED8</item>
+        <item name="segUncheckedBg">#111B2E</item>
+        <item name="segUncheckedBorder">#2A3D5A</item>
+        <item name="vanishedBg">#3A2F12</item>
+        <item name="vanishedBorder">#8A6E28</item>
+        <item name="iconBg">#172A47</item>
+        <item name="iconFg">#60A5FA</item>
+        <item name="statusBg">#111B2E</item>
+        <item name="statusBorder">#24344D</item>
+        <item name="danger">#8296B2</item>
+        <item name="headerBtnBg">#22FFFFFF</item>
+        <item name="headerBtnBorder">#66FFFFFF</item>
+        <item name="headerBtnPressBg">#33FFFFFF</item>
+        <item name="headerBtnPressBorder">#AAFFFFFF</item>
+        <item name="doneGray">#7E90A8</item>
+        <item name="countText">#A9BEDB</item>
+        <item name="dialogText">#E8F1FF</item>
+        <item name="dialogHint">#9DB2CE</item>
+        <item name="infoText">#9DB2CE</item>
+        <item name="cdSafe">#3DDC97</item>
+        <item name="cdOrange">#FBBF24</item>
+        <item name="cdOrangeRed">#FB923C</item>
+        <item name="cdRed">#F87171</item>
+        <item name="cdOverdue">#F43F5E</item>
+    </style>
+
+    <!-- H 暗夜紫（night，深色） -->
+    <style name="AppTheme.Night" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#7C5CE0</item>
+        <item name="android:colorPrimaryDark">#0C0914</item>
+        <item name="android:colorAccent">#C4B5FD</item>
+        <item name="android:windowBackground">#120F1C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#0C0914</item>
+        <item name="android:navigationBarColor">#120F1C</item>
+
+        <item name="windowBg">#120F1C</item>
+        <item name="headerStart">#2A2145</item>
+        <item name="headerEnd">#3A2D5E</item>
+        <item name="onPrimary">#FFFFFF</item>
+        <item name="headerSub">#D6C8F5</item>
+        <item name="accent">#C4B5FD</item>
+        <item name="accentBright">#A78BFA</item>
+        <item name="accentDeep">#DDD2FF</item>
+        <item name="cardBg">#1B1629</item>
+        <item name="cardBorder">#322A4A</item>
+        <item name="fieldBg">#15111F</item>
+        <item name="fieldBorder">#382F52</item>
+        <item name="groupBg">#241D38</item>
+        <item name="textPrimary">#F0EBFF</item>
+        <item name="textSecondary">#BFB3DC</item>
+        <item name="textMuted">#A395C2</item>
+        <item name="textHint">#B3A6D0</item>
+        <item name="ghostBg">#201932</item>
+        <item name="ghostBorder">#3A3058</item>
+        <item name="primaryBtnStart">#7C5CE0</item>
+        <item name="primaryBtnEnd">#A78BFA</item>
+        <item name="primaryBtnPressed">#6544C8</item>
+        <item name="segUncheckedBg">#1B1629</item>
+        <item name="segUncheckedBorder">#382F52</item>
+        <item name="vanishedBg">#3A2F12</item>
+        <item name="vanishedBorder">#8A6E28</item>
+        <item name="iconBg">#2A2042</item>
+        <item name="iconFg">#C4B5FD</item>
+        <item name="statusBg">#1B1629</item>
+        <item name="statusBorder">#322A4A</item>
+        <item name="danger">#8C82A3</item>
+        <item name="headerBtnBg">#22FFFFFF</item>
+        <item name="headerBtnBorder">#66FFFFFF</item>
+        <item name="headerBtnPressBg">#33FFFFFF</item>
+        <item name="headerBtnPressBorder">#AAFFFFFF</item>
+        <item name="doneGray">#857C9B</item>
+        <item name="countText">#BFB3DC</item>
+        <item name="dialogText">#F0EBFF</item>
+        <item name="dialogHint">#B3A6D0</item>
+        <item name="infoText">#B3A6D0</item>
+        <item name="cdSafe">#3DDC97</item>
+        <item name="cdOrange">#FBBF24</item>
+        <item name="cdOrangeRed">#FB923C</item>
+        <item name="cdRed">#F87171</item>
+        <item name="cdOverdue">#F43F5E</item>
+    </style>
+
 </resources>

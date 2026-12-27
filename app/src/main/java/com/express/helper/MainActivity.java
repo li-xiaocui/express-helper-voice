@@ -73,6 +73,12 @@ public class MainActivity extends ExpandableListActivity {
     /** 当前已应用的皮肤；设置页切换后返回时据此重建页面。 */
     private String appliedSkinId = null;
 
+    /** v2.02：主题切换导致 recreate 前后，保留清单列表的滚动位置与展开的小区（避免回到顶部）。 */
+    private static boolean pendingListRestore = false;
+    private static int pendingListPos = -1;
+    private static int pendingListTop = 0;
+    private static final java.util.ArrayList<String> pendingExpandedGroups = new java.util.ArrayList<>();
+
     // v1.37：勾选后的过渡节奏：先变灰 → 再画删除线 → 最后平滑下移。
     // 总时长约 0.7 秒，避免一点勾选就瞬间跳到底部，用户更容易确认自己点中了。
     private final Handler animHandler = new Handler(Looper.getMainLooper());
@@ -388,6 +394,7 @@ public class MainActivity extends ExpandableListActivity {
         super.onResume();
         // 设置页切换皮肤后返回，重建当前页让 ?attr 颜色全部按新主题解析
         if (!Skin.currentId(this).equals(appliedSkinId)) {
+            saveListStateForThemeRecreate();
             recreate();
             return;
         }
@@ -395,6 +402,7 @@ public class MainActivity extends ExpandableListActivity {
         if (!Privacy.isAgreed(this)) return;
         registerDone();
         reload();
+        restoreListStateAfterThemeRecreate();
         refreshVoiceTile();
         // v1.97：若更新包已下载且安装权限已授予，返回前台后自动继续调起系统安装器；
         // 并每天自动静默检查一次新版本（发现新版才弹窗，失败不打扰）。
@@ -518,6 +526,56 @@ public class MainActivity extends ExpandableListActivity {
         Store.saveCustomers(this, keep);
         reload();
         Toast.makeText(this, "已取走 " + taken.size() + " 户，已存入历史", Toast.LENGTH_SHORT).show();
+    }
+
+    /** v2.02：记录当前列表首行位置与已展开的小区，供主题切换重建后恢复。 */
+    private void saveListStateForThemeRecreate() {
+        pendingListRestore = false;
+        pendingListPos = -1;
+        pendingExpandedGroups.clear();
+        try {
+            ExpandableListView lv = getExpandableListView();
+            if (lv == null || adapter == null || groups.isEmpty()) return;
+            pendingListPos = lv.getFirstVisiblePosition();
+            View first = lv.getChildAt(0);
+            pendingListTop = first == null ? 0 : first.getTop();
+            for (int i = 0; i < groups.size(); i++) {
+                if (lv.isGroupExpanded(i)) pendingExpandedGroups.add(groups.get(i));
+            }
+            pendingListRestore = true;
+        } catch (Exception ignored) {}
+    }
+
+    /** v2.02：主题切换重建后恢复列表展开的小区与滚动位置（布局完成后多次校准）。 */
+    private void restoreListStateAfterThemeRecreate() {
+        if (!pendingListRestore) return;
+        pendingListRestore = false;
+        final ExpandableListView lv = getExpandableListView();
+        if (lv == null || groups.isEmpty()) {
+            pendingListPos = -1;
+            pendingExpandedGroups.clear();
+            return;
+        }
+        for (int i = 0; i < groups.size(); i++) {
+            if (pendingExpandedGroups.contains(groups.get(i))) {
+                try { lv.expandGroup(i); } catch (Exception ignored) {}
+            }
+        }
+        pendingExpandedGroups.clear();
+        final int pos = pendingListPos;
+        final int top = pendingListTop;
+        pendingListPos = -1;
+        if (pos <= 0) return;
+        final Runnable force = new Runnable() {
+            @Override public void run() {
+                try {
+                    if (adapter != null && lv.getAdapter() != null) lv.setSelectionFromTop(pos, top);
+                } catch (Exception ignored) {}
+            }
+        };
+        lv.post(force);
+        long[] delays = {60, 150, 300, 600};
+        for (long d : delays) lv.postDelayed(force, d);
     }
 
     private void reload() {

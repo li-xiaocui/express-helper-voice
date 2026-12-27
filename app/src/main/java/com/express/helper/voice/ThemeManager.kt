@@ -66,25 +66,6 @@ object ThemeManager {
         statusBar = 0xFFB85C00.toInt()
     )
 
-    /** B · 焦糖暖棕：深一档的图标橙棕，沉稳些 */
-    val HYPER = Theme(
-        id = "hyper",
-        name = "焦糖暖棕",
-        background = 0xFFFBF5EC.toInt(),
-        surface = 0xFFFFFFFF.toInt(),
-        surfaceAlt = 0xFFF6E7D3.toInt(),
-        primary = 0xFFB8611A.toInt(),
-        onPrimary = 0xFFFFFFFF.toInt(),
-        accent = 0xFFD9832F.toInt(),
-        textPrimary = 0xFF2A1B10.toInt(),
-        textSecondary = 0xFF6B5540.toInt(),
-        border = 0xFFEBDAC6.toInt(),
-        success = 0xFF2E9E5B.toInt(),
-        warning = 0xFFB9760C.toInt(),
-        toolbar = 0xFFFFFFFF.toInt(),
-        statusBar = 0xFF8A4510.toInt()
-    )
-
     /** C · 暖夜橙：深咖底 + 图标橙强调，夜间护眼 */
     val DARK = Theme(
         id = "dark",
@@ -104,7 +85,84 @@ object ThemeManager {
         statusBar = 0xFF2A1A0B.toInt()
     )
 
-    val ALL = listOf(FRESH, HYPER, DARK)
+    /** D · 薄荷绿：浅绿底 + 薄荷绿主色 */
+    val MINT = Theme(
+        id = "mint",
+        name = "薄荷绿",
+        background = 0xFFF1FBF6.toInt(),
+        surface = 0xFFFFFFFF.toInt(),
+        surfaceAlt = 0xFFDCF5EA.toInt(),
+        primary = 0xFF12A574.toInt(),
+        onPrimary = 0xFFFFFFFF.toInt(),
+        accent = 0xFF16B884.toInt(),
+        textPrimary = 0xFF10271F.toInt(),
+        textSecondary = 0xFF3A5A4E.toInt(),
+        border = 0xFFD2EFE2.toInt(),
+        success = 0xFF2E9E5B.toInt(),
+        warning = 0xFFC2700A.toInt(),
+        toolbar = 0xFFFFFFFF.toInt(),
+        statusBar = 0xFF0B7A55.toInt()
+    )
+
+    /** C · 樱花粉：浅粉底 + 樱花粉主色 */
+    val SAKURA = Theme(
+        id = "sakura",
+        name = "樱花粉",
+        background = 0xFFFFF4F7.toInt(),
+        surface = 0xFFFFFFFF.toInt(),
+        surfaceAlt = 0xFFFCE3EB.toInt(),
+        primary = 0xFFD94A7C.toInt(),
+        onPrimary = 0xFFFFFFFF.toInt(),
+        accent = 0xFFEC6F96.toInt(),
+        textPrimary = 0xFF33141F.toInt(),
+        textSecondary = 0xFF6B3F4F.toInt(),
+        border = 0xFFF7D9E3.toInt(),
+        success = 0xFF2E9E5B.toInt(),
+        warning = 0xFFC2700A.toInt(),
+        toolbar = 0xFFFFFFFF.toInt(),
+        statusBar = 0xFFB03260.toInt()
+    )
+
+    /** F · 深海蓝：深蓝底 + 亮蓝强调，夜间护眼 */
+    val OCEAN = Theme(
+        id = "ocean",
+        name = "深海蓝",
+        background = 0xFF0B1220.toInt(),
+        surface = 0xFF111B2E.toInt(),
+        surfaceAlt = 0xFF16243B.toInt(),
+        primary = 0xFF3B82F6.toInt(),
+        onPrimary = 0xFFFFFFFF.toInt(),
+        accent = 0xFF60A5FA.toInt(),
+        textPrimary = 0xFFE8F1FF.toInt(),
+        textSecondary = 0xFFA9BEDB.toInt(),
+        border = 0xFF24344D.toInt(),
+        success = 0xFF3DDC97.toInt(),
+        warning = 0xFFFBBF24.toInt(),
+        toolbar = 0xFF111B2E.toInt(),
+        statusBar = 0xFF070D18.toInt()
+    )
+
+    /** E · 暗夜紫：深紫底 + 薰衣草紫强调，夜间护眼 */
+    val NIGHT = Theme(
+        id = "night",
+        name = "暗夜紫",
+        background = 0xFF120F1C.toInt(),
+        surface = 0xFF1B1629.toInt(),
+        surfaceAlt = 0xFF241D38.toInt(),
+        primary = 0xFF7C5CE0.toInt(),
+        onPrimary = 0xFFFFFFFF.toInt(),
+        accent = 0xFFC4B5FD.toInt(),
+        textPrimary = 0xFFF0EBFF.toInt(),
+        textSecondary = 0xFFBFB3DC.toInt(),
+        border = 0xFF322A4A.toInt(),
+        success = 0xFF3DDC97.toInt(),
+        warning = 0xFFFBBF24.toInt(),
+        toolbar = 0xFF1B1629.toInt(),
+        statusBar = 0xFF0C0914.toInt()
+    )
+
+    /** 顺序必须与 Skin.IDS / Skin.NAMES 及设置页色卡一一对应 */
+    val ALL = listOf(FRESH, DARK, MINT, NIGHT, SAKURA, OCEAN)
 
     fun byId(id: String): Theme = ALL.firstOrNull { it.id == id } ?: FRESH
 

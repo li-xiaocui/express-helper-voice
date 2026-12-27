@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
@@ -46,6 +45,14 @@ public class SettingsActivity extends Activity {
     private RadioGroup rgDateFilter;
     private Switch swFloatBall;
     private TextView tvFloatHint;
+    /** v2.02：切换主题触发 recreate 前后，保留滚动位置与当前分栏 */
+    private static int pendingScrollY = -1;
+    /** v2.02：主题区块顶部相对 ScrollView 顶部的偏移（与滚动像素双保险，避免重建后回顶） */
+    private static int pendingAnchorOffset = Integer.MIN_VALUE;
+    private static boolean pendingVoiceTab = false;
+    private static boolean pendingRestoreScroll = false;
+    private android.widget.ScrollView settingsScroll;
+    private View sectionTheme;
     private final List<String> pkgList = new ArrayList<>();
     private final List<String> appLabels = new ArrayList<>();
 
@@ -60,7 +67,8 @@ public class SettingsActivity extends Activity {
         panelSettingsList = findViewById(R.id.panelSettingsList);
         panelSettingsVoice = findViewById(R.id.panelSettingsVoice);
         voicePanel = new com.express.helper.voice.VoiceSettingsPanel(this, panelSettingsVoice);
-        final boolean startVoiceTab = "voice".equals(getIntent().getStringExtra("tab"));
+        boolean startVoiceTab = "voice".equals(getIntent().getStringExtra("tab"));
+        if (pendingRestoreScroll) startVoiceTab = pendingVoiceTab;
         if (startVoiceTab) rgSettingsTab.check(R.id.rbSettingsVoice);
         applySettingsTab(startVoiceTab);
         rgSettingsTab.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
@@ -178,6 +186,10 @@ public class SettingsActivity extends Activity {
 
         // 04 界面主题：紧凑色卡，点选即切换并自动保存
         bindThemeCards();
+        // v2.02：主题切换重建页面后，等布局完成再把滚动位置恢复到原来那一屏
+        settingsScroll = findViewById(R.id.settingsScroll);
+        sectionTheme = findViewById(R.id.sectionTheme);
+        restorePendingScroll();
 
         // 05 悬浮切换球
         swFloatBall = findViewById(R.id.swFloatBall);
@@ -261,27 +273,56 @@ public class SettingsActivity extends Activity {
         });
     }
 
-    /** 04 界面主题：三张紧凑色卡，选中态高亮；点选立即切换并保存。 */
+    /** 04 界面主题（v2.02）：6 张整块主题色卡（3 列 × 2 行），文字直接在色块里；选中态加描边 + ✓。 */
     private void bindThemeCards() {
-        final int[] cardIds = {R.id.cardThemeFresh, R.id.cardThemeHyper, R.id.cardThemeDark};
-        final int[] swIds = {R.id.swThemeFresh, R.id.swThemeHyper, R.id.swThemeDark};
-        final int[] tvIds = {R.id.tvThemeFresh, R.id.tvThemeHyper, R.id.tvThemeDark};
+        final int[] cardIds = {
+                R.id.cardThemeFresh, R.id.cardThemeDark, R.id.cardThemeMint,
+                R.id.cardThemeNight, R.id.cardThemeSakura, R.id.cardThemeOcean
+        };
+        final int[] tvIds = {
+                R.id.tvThemeFresh, R.id.tvThemeDark, R.id.tvThemeMint,
+                R.id.tvThemeNight, R.id.tvThemeSakura, R.id.tvThemeOcean
+        };
+        final String[] names = Skin.NAMES;
         int cur = Skin.current(this);
         float density = getResources().getDisplayMetrics().density;
-        int accentColor = Skin.color(this, R.attr.accent);
-        int secondaryColor = Skin.color(this, R.attr.textSecondary);
+        int ringColor = Skin.color(this, R.attr.textPrimary);
+        int radius = Math.round(12 * density);
+        int ringW = Math.max(2, Math.round(2.5f * density));
         for (int i = 0; i < cardIds.length; i++) {
             final int index = i;
             View card = findViewById(cardIds[i]);
-            View sw = findViewById(swIds[i]);
-            Theme t = ThemeManager.INSTANCE.getALL().get(i);
-            sw.setBackground(makeSwatch(t.getBackground(), t.getPrimary(), density));
-            card.setSelected(i == cur);
             TextView label = findViewById(tvIds[i]);
-            if (label != null) label.setTextColor(i == cur ? accentColor : secondaryColor);
+            if (card == null || label == null) continue;
+            Theme t = ThemeManager.INSTANCE.getALL().get(i);
+            GradientDrawable bg = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    new int[]{t.getPrimary(), t.getAccent()});
+            bg.setCornerRadius(radius);
+            boolean selected = (i == cur);
+            if (selected) {
+                bg.setStroke(ringW, ringColor);
+                card.setElevation(3 * density);
+            } else {
+                card.setElevation(0f);
+            }
+            card.setBackground(bg);
+            label.setTextColor(t.getOnPrimary());
+            String name = i < names.length ? names[i] : t.getName();
+            label.setText(selected ? name + " ✓" : name);
             card.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (index == Skin.current(SettingsActivity.this)) return;
+                    // v2.02：切换主题需 recreate，重建前记下滚动位置与所在分栏，重建后恢复，
+                    // 避免每点一次色卡整页跳回顶部。
+                    pendingScrollY = settingsScroll != null ? settingsScroll.getScrollY() : 0;
+                    pendingAnchorOffset = (sectionTheme != null && settingsScroll != null)
+                            ? (sectionTheme.getTop() - settingsScroll.getScrollY())
+                            : Integer.MIN_VALUE;
+                    pendingVoiceTab = rgSettingsTab != null
+                            && rgSettingsTab.getCheckedRadioButtonId() == R.id.rbSettingsVoice;
+                    pendingRestoreScroll = true;
+                    v.clearFocus();
                     Skin.set(SettingsActivity.this, index);
                     recreate();
                 }
@@ -289,18 +330,51 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    /** 主题预览小圆：外圈主题主色，内芯主题底色。 */
-    private Drawable makeSwatch(int bg, int ring, float density) {
-        GradientDrawable outer = new GradientDrawable();
-        outer.setShape(GradientDrawable.OVAL);
-        outer.setColor(ring);
-        GradientDrawable inner = new GradientDrawable();
-        inner.setShape(GradientDrawable.OVAL);
-        inner.setColor(bg);
-        LayerDrawable ld = new LayerDrawable(new Drawable[]{outer, inner});
-        int inset = Math.round(4 * density);
-        ld.setLayerInset(1, inset, inset, inset, inset);
-        return ld;
+    /** v2.02：主题切换 recreate 后恢复滚动位置（像素 + 主题区锚点双保险，布局后 900ms 内多次校准）。 */
+    private void restorePendingScroll() {
+        if (!pendingRestoreScroll || settingsScroll == null) return;
+        pendingRestoreScroll = false;
+        final int pixelTarget = Math.max(0, pendingScrollY);
+        final int anchorOffset = pendingAnchorOffset;
+        final int anchorId = (sectionTheme != null && anchorOffset != Integer.MIN_VALUE)
+                ? R.id.sectionTheme : -1;
+        pendingScrollY = -1;
+        pendingAnchorOffset = Integer.MIN_VALUE;
+        if (pixelTarget <= 0 && anchorId == -1) return;
+        final long deadline = android.os.SystemClock.uptimeMillis() + 900;
+        settingsScroll.getViewTreeObserver().addOnGlobalLayoutListener(
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override public void onGlobalLayout() {
+                if (settingsScroll.getHeight() > 0) scrollSettingsTo(pixelTarget, anchorId, anchorOffset);
+                if (android.os.SystemClock.uptimeMillis() >= deadline) {
+                    try { settingsScroll.getViewTreeObserver().removeOnGlobalLayoutListener(this); } catch (Exception ignored) {}
+                }
+            }
+        });
+        long[] delays = {0, 50, 120, 250, 500, 800};
+        for (long d : delays) {
+            settingsScroll.postDelayed(new Runnable() {
+                @Override public void run() { scrollSettingsTo(pixelTarget, anchorId, anchorOffset); }
+            }, d);
+        }
+    }
+
+    /** 布局完成后按锚点（或像素兜底）裁剪并滚动到原位置。 */
+    private void scrollSettingsTo(int pixelTarget, int anchorId, int anchorOffset) {
+        if (settingsScroll == null || settingsScroll.getChildCount() == 0
+                || settingsScroll.getHeight() <= 0) return;
+        int y = pixelTarget;
+        if (anchorId != -1) {
+            View anchor = findViewById(anchorId);
+            // 布局完成前 getTop() 还是 0，必须等它测出来再用锚点计算
+            if (anchor != null && anchor.getTop() > 0) {
+                y = Math.max(0, anchor.getTop() - anchorOffset);
+            }
+        }
+        int contentH = settingsScroll.getChildAt(0).getHeight();
+        int maxY = Math.max(0, contentH - settingsScroll.getHeight()
+                + settingsScroll.getPaddingTop() + settingsScroll.getPaddingBottom());
+        settingsScroll.scrollTo(0, Math.min(Math.max(0, y), maxY));
     }
 
     /** 分组学习状态（跨天记忆人数）。 */

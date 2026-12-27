@@ -64,33 +64,34 @@
             android:textSize="13sp" />
     </LinearLayout>
 
-    <!-- v2.01：重新设计的首页操作区 —— 两个正方形大按钮（开始识别 / 语音打印开关） -->
+    <!-- v2.01：重新设计的首页操作区 —— 两个正方形大按钮（开始识别 / 语音打印开关）
+         v2.02：按钮宽度不变（122dp），高度降低约 30%（正方形 122dp → 86dp），整行居中 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginLeft="16dp"
         android:layout_marginRight="16dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:baselineAligned="false"
+        android:gravity="center_horizontal"
         android:orientation="horizontal">
 
-        <com.express.helper.SquareLinearLayout
+        <LinearLayout
             android:id="@+id/btnStart"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_width="122dp"
+            android:layout_height="86dp"
             android:background="@drawable/selector_tile_primary"
             android:clickable="true"
             android:elevation="3dp"
             android:focusable="true"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="6dp">
 
             <ImageView
                 android:id="@+id/ivStartIcon"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:contentDescription="开始识别"
                 android:src="@drawable/ic_tile_scan"
                 android:tint="?attr/onPrimary" />
@@ -99,41 +100,40 @@
                 android:id="@+id/tvStartTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="3dp"
                 android:text="开始识别"
                 android:textColor="?attr/onPrimary"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvStartSub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="1dp"
                 android:alpha="0.9"
                 android:text="扫描待取件清单"
                 android:textColor="?attr/onPrimary"
-                android:textSize="11sp" />
-        </com.express.helper.SquareLinearLayout>
+                android:textSize="10sp" />
+        </LinearLayout>
 
-        <com.express.helper.SquareLinearLayout
+        <LinearLayout
             android:id="@+id/btnRaw"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="12dp"
-            android:layout_weight="1"
+            android:layout_width="122dp"
+            android:layout_height="86dp"
+            android:layout_marginLeft="18dp"
             android:background="@drawable/selector_tile_voice"
             android:clickable="true"
             android:elevation="2dp"
             android:focusable="true"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="6dp">
 
             <ImageView
                 android:id="@+id/ivVoiceIcon"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:contentDescription="语音打印"
                 android:src="@drawable/ic_stat_mic"
                 android:tint="?attr/accent" />
@@ -142,22 +142,22 @@
                 android:id="@+id/tvVoiceTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="3dp"
                 android:text="语音打印"
                 android:textColor="?attr/accent"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvVoiceState"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="1dp"
                 android:alpha="0.9"
                 android:text="已关闭 · 点按开启"
                 android:textColor="?attr/textMuted"
-                android:textSize="11sp" />
-        </com.express.helper.SquareLinearLayout>
+                android:textSize="10sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- v2.01：统计行右侧原“（勾选排末尾）”位置改为“清除已勾选”按钮 -->
