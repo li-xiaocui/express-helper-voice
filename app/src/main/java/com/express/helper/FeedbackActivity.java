@@ -19,7 +19,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * v1.99：问题反馈页。
  * 用户填写问题或建议，可选择是否附带最近 5 天调试日志，点「提交反馈」后
- * 由 FeedbackManager 发到在线反馈中转并自动在开源仓库创建 Issue（免登录）。
+ * 由 FeedbackManager 直连 Gitee 开放接口，在开源仓库创建 Issue（免登录）。
  */
 public class FeedbackActivity extends Activity {
 

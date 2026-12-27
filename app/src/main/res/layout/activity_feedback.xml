@@ -104,7 +104,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:lineSpacingExtra="3dp"
-                android:text="提交后，反馈会以 Issue 形式公开发布在开源仓库（GitHub），其他人也可以看到。提交内容包含：反馈文字、App 版本、手机型号与 Android 版本；勾选时还包含最近 5 天的扫描清单与语音打印调试日志。调试日志可能包含取件码、姓名、小区名等取件信息，请确认后再提交。"
+                android:text="提交后，反馈会以 Issue 形式公开发布在开源仓库（Gitee：geeksite_949/express-helper-voice），其他人也可以看到。提交内容包含：反馈文字、App 版本、手机型号与 Android 版本；勾选时还包含最近 5 天的扫描清单与语音打印调试日志。调试日志可能包含取件码、姓名、小区名等取件信息，请确认后再提交。"
                 android:textColor="?attr/textMuted"
                 android:textSize="11sp" />
 
