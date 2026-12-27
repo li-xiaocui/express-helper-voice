@@ -19,7 +19,7 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 核心服务：点“开始识别”后，读屏 → 上滑 → 重复，直到列表刷完。 */
+/** 核心服务：点“扫描清单”后，读屏 → 上滑 → 重复，直到列表刷完。 */
 public class CaptureService extends AccessibilityService {
 
     public static final String ACTION_START = "com.express.helper.START_CAPTURE";
@@ -247,14 +247,14 @@ public class CaptureService extends AccessibilityService {
         }, "FloatDoubleTap").start();
     }
 
-    /** 仅调试包使用：通过调试广播手动触发一次“开始识别”。 */
+    /** 仅调试包使用：通过调试广播手动触发一次“扫描清单”。 */
     public void debugTriggerCapture() {
         handleStartCommand("debug");
     }
 
     /** 所有触发入口（广播 / 服务刚连上 / 无障碍事件兜底）都走这里。 */
     private void handleStartCommand(String source) {
-        Store.log(this, "收到开始识别指令（" + source + "）");
+        Store.log(this, "收到扫描清单指令（" + source + "）");
         // v1.62：每轮识别开始前清空坐标诊断文件，只留本轮真实坐标。
         try {
             java.io.File dir = getExternalFilesDir(null);
@@ -277,7 +277,7 @@ public class CaptureService extends AccessibilityService {
             f.addAction(ACTION_DUMP_COORDS);
             // Android 14（targetSdk 34）要求动态注册非系统广播必须显式指定导出标志，
             // 否则抛 "One of RECEIVER_EXPORTED or RECEIVER_NOT_EXPORTED..."，
-            // 导致开始识别指令收不到。本广播只在本 App 内部使用，不导出。
+            // 导致扫描清单指令收不到。本广播只在本 App 内部使用，不导出。
             if (android.os.Build.VERSION.SDK_INT >= 33) {
                 registerReceiver(trigger, f, Context.RECEIVER_NOT_EXPORTED);
             } else {
@@ -499,7 +499,7 @@ public class CaptureService extends AccessibilityService {
     private void scheduleCapture(long delayMs) {
         if (capturing) {
             // v1.24：频繁前后台切换可能让上一轮手势回调永久丢失、capturing 卡在 true，
-            // 之后每次点“开始识别”都被“已在抓取中”挡掉，看起来就是不滑动。
+            // 之后每次点“扫描清单”都被“已在抓取中”挡掉，看起来就是不滑动。
             // 超过 60 秒无结束的轮次直接判定为卡死，重置状态后重新抓。
             if (System.currentTimeMillis() - captureStartMs < STUCK_MS) {
                 Store.log(this, "已在抓取中，忽略本次指令");
@@ -806,7 +806,7 @@ public class CaptureService extends AccessibilityService {
     }
 
     /**
-     * v1.90：开始识别前的下拉刷新改为「先把列表滚回顶部 → 在列表正文区真实下拉 → 轮询刷新标题」。
+     * v1.90：扫描清单前的下拉刷新改为「先把列表滚回顶部 → 在列表正文区真实下拉 → 轮询刷新标题」。
      * 旧版从 y=0.22H 起手，正好卡在列表最上沿（搜索框/标签/筛选条边界），下拉会被顶部区域吃掉，
      * 实际不会触发刷新；且只是盲等固定毫秒，等完了刷新可能还没开始。
      */

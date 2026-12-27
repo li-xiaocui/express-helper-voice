@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">取件助手</string>
-    <string name="accessibility_desc">自动读取圆通行者APP的派件列表，并整理成按小区分类的取件清单。仅在您主动点击“开始识别”后工作。</string>
+    <string name="accessibility_desc">自动读取圆通行者APP的派件列表，并整理成按小区分类的取件清单。仅在您主动点击“扫描清单”后工作。</string>
     <string name="accessibility_description">取件码语音打印：在取件App中自动填入取件码、点击搜索与打印按钮。仅在你主动开启语音监听后生效，不收集个人信息。</string>
 </resources>

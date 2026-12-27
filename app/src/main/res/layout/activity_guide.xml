@@ -145,7 +145,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="点“开始识别”读取行者待取件列表，自动上滑到底，按小区归类并提取姓名、房号、备注、取件码。"
+                        android:text="点“扫描清单”读取行者待取件列表，自动上滑到底，按小区归类并提取姓名、房号、备注、取件码。"
                         android:textColor="?attr/textSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -259,7 +259,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="3dp"
-                    android:text="① 设置页开启无障碍权限（读取行者屏幕用）\n② 打开圆通行者“待取件”，回本页点“开始识别”\n③ 按小区核对、勾选取件；需要时用语音打印或悬浮球查件"
+                    android:text="① 设置页开启无障碍权限（读取行者屏幕用）\n② 打开圆通行者“待取件”，回本页点“扫描清单”\n③ 按小区核对、勾选取件；需要时用语音打印或悬浮球查件"
                     android:textColor="?attr/textSecondary"
                     android:textSize="12sp" />
             </LinearLayout>

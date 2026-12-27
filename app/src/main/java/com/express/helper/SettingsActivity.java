@@ -551,7 +551,7 @@ public class SettingsActivity extends Activity {
             if (s.length() > 0) rules.add(s);
         }
         Store.saveCommunityRules(this, rules);
-        Toast.makeText(this, "已保存小区关键字，下次“开始识别”按新关键字归类", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "已保存小区关键字，下次“扫描清单”按新关键字归类", Toast.LENGTH_SHORT).show();
     }
 
     private void clearAllConfirm() {

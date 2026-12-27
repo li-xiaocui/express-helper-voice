@@ -195,7 +195,7 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                         }
                         // 只把当前日志落盘，便于自动化回归时随时抓现场
                         "log" -> "logged"
-                        // 触发一次“开始识别”（调试包验证开始识别前的下拉刷新）
+                        // 触发一次“扫描清单”（调试包验证扫描清单前的下拉刷新）
                         "capture" -> {
                             (svc as? com.express.helper.CaptureService)?.debugTriggerCapture()
                                 ?: return@Thread

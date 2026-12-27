@@ -175,7 +175,7 @@ public class MainActivity extends ExpandableListActivity {
         try {
             new AlertDialog.Builder(this)
                     .setTitle("未识别到正确的页面")
-                    .setMessage("当前不是学习过的“待取件”列表页面，已停止识别，没有滑动屏幕。\n\n请先在快递APP里切换到待取件列表页面，再回到本软件点“开始识别”。")
+                    .setMessage("当前不是学习过的“待取件”列表页面，已停止识别，没有滑动屏幕。\n\n请先在快递APP里切换到待取件列表页面，再回到本软件点“扫描清单”。")
                     .setPositiveButton("知道了", null)
                     .show();
         } catch (Exception e) {
@@ -310,7 +310,7 @@ public class MainActivity extends ExpandableListActivity {
         registerDone();
         reload();
         // v1.93：安装后首次打开先展示图文功能导览（隐私政策之后），当天不再叠每日文字说明。
-        // v1.94：启动时不再自动弹“需要先开启无障碍权限”，统一在点“开始识别”时检测。
+        // v1.94：启动时不再自动弹“需要先开启无障碍权限”，统一在点“扫描清单”时检测。
         if (!"1".equals(Store.getPref(this, "featureGuideShown", "0"))) {
             introDialogShowing = true;
             try {
@@ -334,7 +334,7 @@ public class MainActivity extends ExpandableListActivity {
             return;
         }
         if (requestCode == REQ_FEATURE_GUIDE) {
-            // 导览结束（无障碍提示改为在点“开始识别”时按需弹出，返回时不再主动弹窗）
+            // 导览结束（无障碍提示改为在点“扫描清单”时按需弹出，返回时不再主动弹窗）
             introDialogShowing = false;
         }
     }
@@ -409,7 +409,7 @@ public class MainActivity extends ExpandableListActivity {
         UpdateManager.promptInstallIfReady(this);
         if (!introDialogShowing) UpdateManager.autoCheck(this);
         // v1.94：不在启动/每次 onResume 自动弹“需要先开启无障碍权限”——
-        // 统一改为点“开始识别”时检测：未开启则弹说明弹窗（点击“去开启”即关闭并跳转设置）。
+        // 统一改为点“扫描清单”时检测：未开启则弹说明弹窗（点击“去开启”即关闭并跳转设置）。
         if (countdownEnabled()) startCountdown();
         // v1.45：页面校验失败后服务会把本页拉回前台，这里弹"页面不对"提示。
         Intent in = getIntent();
@@ -459,7 +459,7 @@ public class MainActivity extends ExpandableListActivity {
             return;
         }
         if (!Store.isServiceEnabled(this)) {
-            // v1.94：点“开始识别”时再检查无障碍；未开启则弹出可跳转设置的说明弹窗
+            // v1.94：点“扫描清单”时再检查无障碍；未开启则弹出可跳转设置的说明弹窗
             checkAccessibility();
             return;
         }
@@ -468,7 +468,7 @@ public class MainActivity extends ExpandableListActivity {
             Toast.makeText(this, "找不到该APP，请在设置里重新选择", Toast.LENGTH_LONG).show();
             return;
         }
-        // v1.44：取消跳转前的手动置顶提示弹窗，点“开始识别”直接跳转，
+        // v1.44：取消跳转前的手动置顶提示弹窗，点“扫描清单”直接跳转，
         // 减少一次点击。下拉刷新仍会保留，置顶由用户自行决定是否需要。
         doLaunchAndCapture(launch);
     }
@@ -480,7 +480,7 @@ public class MainActivity extends ExpandableListActivity {
         // v1.35：不再清空日志。按日日志要保留最近 5 天供追溯，
         // 每次抓取只追加一条分隔行，旧日志由 Store 按日期自动清理。
         Store.log(this, "===== 新一轮识别开始 =====");
-        Store.log(this, "点击开始识别：已写入请求标志");
+        Store.log(this, "点击扫描清单：已写入请求标志");
         Store.requestCapture(this);
         sendBroadcast(new Intent(CaptureService.ACTION_START).setPackage(getPackageName()));
         sendBroadcast(new Intent(CaptureService.ACTION_START)
