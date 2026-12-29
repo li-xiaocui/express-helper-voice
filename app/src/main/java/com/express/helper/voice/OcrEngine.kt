@@ -42,6 +42,24 @@ class OcrEngine {
     fun analyze(bitmap: Bitmap): OcrResult = analyzeInternal(bitmap)
 
     /**
+     * v2.04：识别图片里的每一行文字与位置（原图像素坐标），供键盘搜索键定位等场景使用。
+     * 仅返回带 boundingBox 的非空行；调用方负责回收 bitmap 与关闭本引擎。
+     */
+    fun recognizeLines(bitmap: Bitmap): List<Pair<String, Rect>> {
+        val image = InputImage.fromBitmap(bitmap, 0)
+        val visionText = Tasks.await(recognizer.process(image), 8, TimeUnit.SECONDS)
+        val lines = mutableListOf<Pair<String, Rect>>()
+        for (block in visionText.textBlocks) {
+            for (line in block.lines) {
+                val r = line.boundingBox ?: continue
+                val t = line.text
+                if (t.isNotBlank()) lines.add(t to r)
+            }
+        }
+        return lines
+    }
+
+    /**
      * 对任意区域识别（保留给校准界面做局部测试）。
      * @param preferLabelNearCenter 为 true 时，找不到“取件码”标签也可以接受任意 4 位数
      */

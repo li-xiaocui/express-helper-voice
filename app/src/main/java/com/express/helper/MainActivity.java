@@ -67,6 +67,7 @@ public class MainActivity extends ExpandableListActivity {
     private List<Customer> allCustomers = new ArrayList<>();
     private MyAdapter adapter;
     private TextView tvStatus;
+    private TextView tvSubtitle;
     private TextView tvCommunitySummary;
     private HorizontalScrollView hsCommunitySummary;
 
@@ -218,15 +219,16 @@ public class MainActivity extends ExpandableListActivity {
             tvCommunitySummary.setMovementMethod(LinkMovementMethod.getInstance());
             tvCommunitySummary.setHighlightColor(Color.TRANSPARENT);
         }
-        // 首页副标题动态附加版本号，避免升级后忘记改死文字。
-        TextView tvSubtitle = findViewById(R.id.tvSubtitle);
-        if (tvSubtitle != null) {
+        // 首页标题右侧显示版本号（小字），标题下方显示今日已取数量（由 reload 刷新）。
+        tvSubtitle = findViewById(R.id.tvSubtitle);
+        TextView tvVersion = findViewById(R.id.tvVersion);
+        if (tvVersion != null) {
             String ver = "";
             try {
                 ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             } catch (Exception ignored) {}
             if (!TextUtils.isEmpty(ver)) {
-                tvSubtitle.setText("按小区归类，核对更快 · v" + ver);
+                tvVersion.setText("v" + ver);
             }
         }
         View btnStart = findViewById(R.id.btnStart);
@@ -603,6 +605,30 @@ public class MainActivity extends ExpandableListActivity {
             tvStatus.setText(statusText());
         }
         updateCommunitySummary();
+        updateTakenToday();
+    }
+
+    /**
+     * 今日已取数量 = 今日已归档到历史的已取件 + 当前清单中已勾选（已取）的件数。
+     * 勾选时实时增加；点“清除已勾选”转入历史后总数保持不变；清空/删除历史后随之减少。
+     */
+    private int todayTakenItems() {
+        int items = 0;
+        for (History h : Store.loadHistory(this)) {
+            if (h.customers == null) continue;
+            for (Customer x : h.customers) items += Math.max(1, x.count);
+        }
+        if (allCustomers != null) {
+            for (Customer x : allCustomers) {
+                if (x.done) items += Math.max(1, x.count);
+            }
+        }
+        return items;
+    }
+
+    private void updateTakenToday() {
+        if (tvSubtitle == null) return;
+        tvSubtitle.setText("今日已取 " + todayTakenItems() + " 件");
     }
 
     /** v1.97：列表顶部直接显示本次识别到有数据的小区名（单行，放不下可左右滑动）；每个小区名可点击，展开并跳到该小区。 */
@@ -946,6 +972,7 @@ public class MainActivity extends ExpandableListActivity {
 
             @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean checked) {
                 x.done = checked;
+                updateTakenToday(); // 勾选/取消勾选立即刷新首页“今日已取”数量
                 // 任何新的勾选/取消都先作废上一段动画，避免延时回调画错行。
                 cancelDoneAnimation();
                 final int token = animToken;

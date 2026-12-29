@@ -193,7 +193,7 @@
             android:paddingTop="6dp"
             android:paddingEnd="12dp"
             android:paddingBottom="6dp"
-            android:text="已取件"
+            android:text="揽收未取"
             android:textColor="?attr/accentDeep"
             android:textSize="13sp" />
 

@@ -9,6 +9,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
@@ -241,6 +242,21 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                         // 调试：按一次系统返回（用于收起键盘，构造冷键盘自动搜索测试条件）
                         "back" -> {
                             svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK).toString()
+                        }
+                        // v2.05：调试——清空已学习的搜索键位缓存
+                        "clearkeys" -> {
+                            keyCachePrefs().edit().clear().apply()
+                            "keys-cleared"
+                        }
+                        // v2.04：调试——对当前键盘截屏 OCR 定位搜索键候选（只识别不点击）
+                        "ocrkey" -> {
+                            val ime = imeRect()
+                            if (ime == null) "no-ime=null" else {
+                                val ts = runCatching { ocrFindSearchKeyTargets(ime) }.getOrElse { emptyList() }
+                                "ocrkey:${ts.size} " + ts.joinToString(";") {
+                                    "(${it.x},${it.y})${it.desc}"
+                                }
+                            }
                         }
                         // v1.92：模拟一次悬浮球双击自动搜索（测键盘动画等待用，剪贴板空时回退最近复制）
                         "dbl" -> {
@@ -567,6 +583,31 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                 LogBus.log("双击悬浮球：键盘动画结束 +${settledAt}ms 已停稳 ${imeRect()}")
             }
             mark("键盘就绪")
+            // v2.05：先看这台手机/这个输入法是否已学习过搜索键位。
+            // OCR 只需跑一次：OCR 点中后记下「相对键盘右下角的偏移」，下次直接点这里，
+            // 点中即算再次确认（不再截屏 OCR）；连续确认后一直沿用，直到某次没触发搜索再清掉重学。
+            val imePkg = imePackageName()
+            val imeStart = imeRect()
+            if (imeStart != null) {
+                val lk = loadLearnedKey(imePkg, imeStart)
+                val pt = lk?.let { learnedPoint(it, imeStart) }
+                if (lk != null && pt != null) {
+                    LogBus.log("双击悬浮球：尝试已学习键位(${pt.first},${pt.second})（已确认${lk.count}次）")
+                    if (tapAt(pt.first, pt.second)) {
+                        val verdict = verifyImeTap(pasteTarget, inputId, targetPackage, pasted, imeStart)
+                        if (verdict == 1) {
+                            val now = saveLearnedKey(imePkg, imeStart, pt.first, pt.second)
+                            Store.vlog(svc, "自动搜索键位：学习键位(${pt.first},${pt.second}) 命中（第${now?.count ?: (lk.count + 1)}次确认）")
+                            LogBus.log("双击悬浮球：学习键位(${pt.first},${pt.second}) 命中（累计确认${now?.count ?: (lk.count + 1)}次），未截屏 OCR")
+                            mark("学习键位")
+                            flushMarks()
+                            return 2
+                        }
+                        LogBus.log("双击悬浮球：学习键位(${pt.first},${pt.second}) 未触发搜索，清除缓存重新 OCR 学习")
+                        clearLearnedKey(imePkg, imeStart)
+                    }
+                }
+            }
             // 最多尝试两轮：第一轮没点中（点到了别的键）会还原输入框，再重新读取键盘几何试一次；
             // 第二轮仍不行就停手，让用户手动点搜索，绝不盲点工具栏/其他区域。
             for (round in 0 until 2) {
@@ -606,13 +647,27 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                         if (imeRect() == null) break
                     }
                 }
-                if (targets.isEmpty()) {
+                // v2.05：没有任何键位候选，或只有「结构猜测」候选（无真实节点）时，
+                // 先截屏 OCR 学习一次准确位置；OCR 成功会记下键位，之后双击直接点学习位置，不再 OCR。
+                val structuralOnly = targets.isNotEmpty() && targets.all { isStructuralGuess(it.desc) }
+                if (targets.isEmpty() || structuralOnly) {
                     if (round == 0) {
-                        LogBus.log("双击悬浮球：没有识别到键盘上的搜索键位")
-                        mark("无搜索键")
-                        flushMarks()
+                        LogBus.log(
+                            if (targets.isEmpty()) "双击悬浮球：没有识别到键盘上的搜索键位，尝试截屏 OCR 学习定位"
+                            else "双击悬浮球：无障碍只有结构猜测键位，先截屏 OCR 学习准确位置"
+                        )
+                        mark(if (targets.isEmpty()) "无搜索键" else "结构猜测")
                     }
-                    return 3
+                    if (tryOcrSearchKeyFallback(pasteTarget, inputId, targetPackage, pasted) { label -> mark(label) }) {
+                        mark("OCR确认")
+                        flushMarks()
+                        return 2
+                    }
+                    // OCR 没成功（无截屏权限/没读出键名等）：有结构猜测候选时仍按旧逻辑点一次试试
+                    if (targets.isEmpty()) {
+                        if (round == 0) flushMarks()
+                        return 3
+                    }
                 }
                 val cand = targets.first()
                 LogBus.log("双击悬浮球：自动搜索键位(${cand.x},${cand.y}) ${cand.desc}")
@@ -632,6 +687,12 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
                 }
                 LogBus.log("双击悬浮球：键位(${cand.x},${cand.y}) 点到了其他键，已还原输入框")
                 if (isDebuggable()) Store.vlog(svc, "自动搜索未中：round=$round (${cand.x},${cand.y}) ${cand.desc} verdict=$verdict imeRectNow=${imeRect()}")
+            }
+            LogBus.log("双击悬浮球：按无障碍键位未触发搜索，尝试截屏 OCR 定位搜索键")
+            if (tryOcrSearchKeyFallback(pasteTarget, inputId, targetPackage, pasted) { label -> mark(label) }) {
+                mark("OCR确认")
+                flushMarks()
+                return 2
             }
             mark("确认失败")
             flushMarks()
@@ -1081,6 +1142,268 @@ class PickAccessService private constructor(private val svc: AccessibilityServic
      */
     /** 键盘上一个可点的位置。节点可能为 null（该输入法不暴露键位，只能按比例点）。 */
     private data class ImeTarget(val x: Int, val y: Int, val desc: String)
+
+    // ================= v2.05：搜索键位学习缓存 =================
+    // 思路：OCR 只在「还没学过 / 学过的位置失效」时跑；学到的不是屏幕绝对坐标，
+    // 而是「相对键盘窗口右下角的偏移(dx,dy) + 学习时的键盘宽度」。
+    // 因为键盘顶部会随候选栏/九宫格/全键盘变化而上下移动，但右下角动作键相对
+    // 键盘右下角基本不动；按宽度分桶（同一输入法不同宽度如悬浮键盘分开存），
+    // 切换输入法按包名分开存，避免串位。
+    private data class LearnedKey(val dx: Int, val dy: Int, val w: Int, val count: Int)
+
+    private fun keyCachePrefs() =
+        svc.getSharedPreferences("pick_key_cache", android.content.Context.MODE_PRIVATE)
+
+    /** 当前输入法包名（取键盘窗口根节点包名；拿不到时退回默认输入法 ID 的包名部分）。 */
+    private fun imePackageName(): String {
+        runCatching {
+            val root = imeWindow()?.root
+            if (root != null) {
+                val pkg = runCatching { root.packageName?.toString() }.getOrNull()
+                runCatching { root.recycle() }
+                if (!pkg.isNullOrBlank()) return pkg
+            }
+        }
+        val def = runCatching {
+            android.provider.Settings.Secure.getString(svc.contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD)
+        }.getOrNull()
+        return def?.substringBefore("/")?.takeIf { it.isNotBlank() } ?: "ime"
+    }
+
+    private fun learnedKeyName(pkg: String, ime: Rect): String =
+        pkg + "#" + Math.round(ime.width() / 40f)
+
+    private fun loadLearnedKey(pkg: String, ime: Rect): LearnedKey? {
+        val raw = keyCachePrefs().getString(learnedKeyName(pkg, ime), null) ?: return null
+        val p = raw.split(",")
+        if (p.size < 4) return null
+        val dx = p[0].toIntOrNull() ?: return null
+        val dy = p[1].toIntOrNull() ?: return null
+        val w = p[2].toIntOrNull() ?: return null
+        val cnt = p[3].toIntOrNull() ?: return null
+        if (w <= 0 || cnt <= 0) return null
+        if (kotlin.math.abs(w - ime.width()) > ime.width() * 0.2f) return null
+        return LearnedKey(dx, dy, w, cnt)
+    }
+
+    /** 把学习缓存换算回当前键盘的屏幕坐标；落在键盘外或不在右下动作键区域则视为无效。 */
+    private fun learnedPoint(lk: LearnedKey, ime: Rect): Pair<Int, Int>? {
+        if (ime.width() <= 0 || ime.height() <= 0) return null
+        val scale = ime.width().toFloat() / lk.w
+        val x = ime.right - Math.round(lk.dx * scale)
+        val y = ime.bottom - Math.round(lk.dy * scale)
+        if (x < ime.left + ime.width() * 0.5f || x > ime.right) return null
+        if (y < ime.top + ime.height() * 0.35f || y > ime.bottom) return null
+        return x to y
+    }
+
+    /** 记一次成功的键位；与已有点位一致则确认次数 +1（位置漂移超过 14px 视为新点位，从 1 重新计）。 */
+    private fun saveLearnedKey(pkg: String, ime: Rect, x: Int, y: Int): LearnedKey? {
+        val dx = ime.right - x
+        val dy = ime.bottom - y
+        if (dx < 0 || dy < 0 || dx > ime.width() || dy > ime.height()) return null
+        val old = loadLearnedKey(pkg, ime)
+        val same = old != null && old.w == ime.width() &&
+            kotlin.math.abs(old.dx - dx) <= 14 && kotlin.math.abs(old.dy - dy) <= 14
+        val cnt = if (same) old!!.count + 1 else 1
+        keyCachePrefs().edit().putString(
+            learnedKeyName(pkg, ime),
+            "$dx,$dy,${ime.width()},$cnt,${System.currentTimeMillis()}"
+        ).apply()
+        return LearnedKey(dx, dy, ime.width(), cnt)
+    }
+
+    private fun clearLearnedKey(pkg: String, ime: Rect) {
+        keyCachePrefs().edit().remove(learnedKeyName(pkg, ime)).apply()
+    }
+
+    /** 该候选是否只是按键盘结构猜的（没有真实无障碍节点支撑）。 */
+    private fun isStructuralGuess(desc: String): Boolean =
+        desc.contains("结构定位") || desc.contains("(主键区")
+
+    /**
+     * v2.04：无障碍键位点完仍未触发搜索时的兜底 —— 截屏，裁出键盘区域做 OCR，
+     * 在键盘里找「搜索 / Search / 发送 / 前往 / 完成」等动作键位置并点击复核。
+     *
+     * 注意有些输入法用的是艺术字/图标字体，OCR 可能把「搜索」识别成错字或漏识：
+     *  - 先按关键词模糊匹配（含「搜」「索」单字、常见误识字、英文 Search/Send/Go/Enter）；
+     *  - 关键词都没命中时，退而取键盘主键区右下角最靠右下的那一行文字位置
+     *    （多数中文输入法右下角就是动作键，字体再花哨也不影响位置）。
+     * OCR 截图会先放大 2 倍再识别，提升艺术字/小字号的可读性；全部坐标换算回屏幕绝对坐标。
+     */
+    private fun tryOcrSearchKeyFallback(
+        node: AccessibilityNodeInfo?,
+        inputId: String,
+        targetPackage: String,
+        keyword: String,
+        mark: (String) -> Unit
+    ): Boolean {
+        val ime = imeRect() ?: run {
+            LogBus.log("截屏OCR定位：键盘已收起，跳过")
+            return false
+        }
+        val targets = runCatching { ocrFindSearchKeyTargets(ime) }.getOrElse {
+            LogBus.log("截屏OCR定位异常：${it.message}")
+            emptyList()
+        }
+        if (targets.isEmpty()) {
+            LogBus.log("截屏OCR定位：未找到键盘搜索键候选")
+            return false
+        }
+        for ((idx, cand) in targets.take(3).withIndex()) {
+            val kbBefore = imeRect()
+            LogBus.log("截屏OCR定位：尝试候选${idx + 1} (${cand.x},${cand.y}) ${cand.desc}")
+            if (!tapAt(cand.x, cand.y)) {
+                LogBus.log("截屏OCR定位：候选点击手势提交失败")
+                continue
+            }
+            if (idx == 0) mark("OCR点搜索")
+            val verdict = verifyImeTap(node, inputId, targetPackage, keyword, kbBefore)
+            if (verdict == 1) {
+                Store.vlog(svc, "自动搜索键位：OCR截屏(${cand.x},${cand.y}) ${cand.desc}")
+                LogBus.log("双击悬浮球：截屏 OCR 定位搜索键成功（${cand.x},${cand.y} ${cand.desc}）")
+                // v2.05：点中即把相对键盘右下角的偏移记成学习键位，下次直接复用（不再 OCR）
+                val refIme = kbBefore ?: imeRect()
+                val learned = if (refIme != null) saveLearnedKey(imePackageName(), refIme, cand.x, cand.y) else null
+                if (learned != null) {
+                    LogBus.log("双击悬浮球：已记住搜索键位（相对键盘右下角 dx=${learned.dx} dy=${learned.dy}，键盘宽${learned.w}），下次直接复用")
+                }
+                return true
+            }
+            LogBus.log("截屏OCR定位：候选(${cand.x},${cand.y}) 未触发搜索，已还原输入框")
+        }
+        return false
+    }
+
+    /** 截屏 → 裁剪键盘区并放大 2 倍 → OCR → 返回按可信度排序的搜索键屏幕坐标候选。 */
+    private fun ocrFindSearchKeyTargets(ime: Rect): List<ImeTarget> {
+        val (screenW, screenH) = realScreenSize()
+        if (ime.width() < screenW * 0.5f || ime.height() < screenH * 0.15f) {
+            LogBus.log("截屏OCR定位：键盘区域异常 $ime")
+            return emptyList()
+        }
+        val shot = ScreenCapture.capture(svc) ?: run {
+            LogBus.log("截屏OCR定位：截屏失败（无截图权限或系统限制）")
+            return emptyList()
+        }
+        var crop: Bitmap? = null
+        var scaled: Bitmap? = null
+        try {
+            val sx = shot.width.toFloat() / screenW
+            val sy = shot.height.toFloat() / screenH
+            val left = (ime.left * sx).toInt().coerceIn(0, shot.width - 1)
+            val top = (ime.top * sy).toInt().coerceIn(0, shot.height - 1)
+            val right = (ime.right * sx).toInt().coerceIn(left + 1, shot.width)
+            val bottom = (ime.bottom * sy).toInt().coerceIn(top + 1, shot.height)
+            val cw = right - left
+            val ch = bottom - top
+            crop = Bitmap.createBitmap(shot, left, top, cw, ch)
+            // 2 倍放大：艺术字/非常规字体在小字号下更容易被 OCR 读出来
+            val up = 2
+            scaled = Bitmap.createScaledBitmap(crop, cw * up, ch * up, true)
+            val engine = OcrEngine()
+            val lines = try {
+                engine.recognizeLines(scaled)
+            } finally {
+                runCatching { engine.close() }
+            }
+            if (isDebuggable()) {
+                runCatching {
+                    Store.vlog(
+                        svc,
+                        "截屏OCR键盘：ime=$ime crop=${cw}x$ch 行数=${lines.size}\n" +
+                            lines.joinToString("\n") { "  '${it.first.take(20)}' ${it.second}" }
+                    )
+                }
+            }
+            LogBus.log("截屏OCR键盘：识别到 ${lines.size} 行文字")
+            // OCR 坐标（放大后的裁剪图）换算回屏幕绝对坐标
+            fun toScreenX(r: Rect): Int {
+                val inShot = left + r.centerX().toFloat() / up
+                return (inShot / sx).toInt()
+            }
+            fun toScreenY(r: Rect): Int {
+                val inShot = top + r.centerY().toFloat() / up
+                return (inShot / sy).toInt()
+            }
+            data class OcrKey(val raw: String, val norm: String, val r: Rect, val score: Int, val cx: Int, val cy: Int)
+            val all = mutableListOf<OcrKey>()
+            for ((raw, r) in lines) {
+                val norm = raw.lowercase().filter { it.isLetterOrDigit() }
+                if (norm.isEmpty()) continue
+                val cx = toScreenX(r)
+                val cy = toScreenY(r)
+                if (cx !in ime.left..ime.right || cy !in ime.top..ime.bottom) continue
+                all.add(OcrKey(raw, norm, r, 0, cx, cy))
+            }
+            val kh = ime.height().toFloat()
+            val kw = ime.width().toFloat()
+            fun relY(k: OcrKey) = (k.cy - ime.top) / kh
+            fun relX(k: OcrKey) = (k.cx - ime.left) / kw
+            val strongWords = listOf(
+                "搜索", "搜素", "搜萦", "搜系", "搜繁", "拽索", "接索", "查询", "检索",
+                "前往", "发送", "确认", "确定", "完成", "提交", "search", "send", "enter", "done"
+            )
+            val exactWords = setOf("搜", "索", "go", "sou")
+            val toolbarWords = listOf("剪贴板", "输入法", "切换", "收起", "键盘", "表情", "符号", "空格", "数字")
+            val scored = all.map { k ->
+                var sc = 0
+                if (strongWords.any { k.norm.contains(it) }) sc = 3
+                else if (k.norm in exactWords) sc = 2
+                // 艺术字常把「搜索」识别成带「搜/索」的 2~4 字错词
+                else if (k.norm.length <= 4 && (k.norm.contains("搜") || k.norm.contains("索"))) sc = 2
+                if (toolbarWords.any { k.norm.contains(it) }) sc = 0
+                k.copy(score = sc)
+            }
+            val out = mutableListOf<ImeTarget>()
+            fun addUnique(t: ImeTarget) {
+                if (out.none { kotlin.math.abs(it.x - t.x) < 14 && kotlin.math.abs(it.y - t.y) < 14 }) out.add(t)
+            }
+            // 1) 关键词命中：只在键盘中下部找，避免命中候选栏/顶部粘贴条
+            val keys = scored.filter { it.score > 0 && relY(it) >= 0.30f }
+                .sortedWith(
+                    compareByDescending<OcrKey> { it.score }
+                        .thenByDescending { if (it.score >= 3) relX(it) >= 0.45f else true }
+                        .thenByDescending { it.cy }
+                        .thenByDescending { it.cx }
+                )
+            for (k in keys) {
+                addUnique(ImeTarget(k.cx, k.cy, "OCR「${k.raw.trim().take(8)}」(${k.norm.take(8)})"))
+                if (out.size >= 3) break
+            }
+            // 2) 特殊情况：整条底部按钮（横向较长、位于底部）
+            if (out.isEmpty()) {
+                val bottomBar = scored.filter {
+                    it.score > 0 && relY(it) >= 0.55f && (it.r.right - it.r.left) >= kw * 0.25f
+                }.sortedByDescending { it.cy }
+                bottomBar.firstOrNull()?.let {
+                    addUnique(ImeTarget(it.cx, it.cy, "OCR底栏「${it.raw.trim().take(8)}」"))
+                }
+            }
+            // 3) 艺术字/图标键 OCR 没读出关键词：取主键区右下角最靠右下的文字位置
+            if (out.isEmpty()) {
+                val corner = scored.filter {
+                    it.norm.length in 1..4 && relY(it) >= 0.55f && relX(it) >= 0.60f &&
+                        toolbarWords.none { w -> it.norm.contains(w) } &&
+                        it.norm.none { ch -> ch in '0'..'9' }
+                }.sortedWith(compareByDescending<OcrKey> { it.cy }.thenByDescending { it.cx })
+                corner.firstOrNull()?.let { k ->
+                    addUnique(ImeTarget(k.cx, k.cy, "OCR右下角「${k.raw.trim().take(8)}」"))
+                }
+            }
+            // 4) 键盘上啥字都没识别出来（纯图标键）：按键盘几何取右下角动作键区域中心
+            if (out.isEmpty()) {
+                val x = (ime.right - kw * 0.088f).toInt()
+                val y = (ime.bottom - kh * 0.33f).toInt()
+                addUnique(ImeTarget(x, y, "OCR无文字·键盘右下角结构位"))
+            }
+            return out
+        } finally {
+            runCatching { scaled?.recycle() }
+            runCatching { crop?.recycle() }
+            runCatching { shot.recycle() }
+        }
+    }
 
     /**
      * 物理屏幕尺寸。
