@@ -11,6 +11,12 @@ public class Customer {
     public String community = "";
     public String rawCommunity = "";
     public boolean communityManual = false; // 用户手动归类后不再被自动覆盖
+    /**
+     * v2.07：本次解析用于归类的地址/备注/地址置信度（不落盘，仅供小区自动学习后重新归类）。
+     */
+    public transient String matchAddress = "";
+    public transient String matchRemark = "";
+    public transient int matchScore = 0;
     public String name = "";
     public int building = 9999;
     public int unit = 9999;

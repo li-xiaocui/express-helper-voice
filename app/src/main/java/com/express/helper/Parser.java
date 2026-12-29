@@ -465,6 +465,29 @@ public final class Parser {
             if (best != null) result.add(best);
         }
 
+        // v2.07：小区名智能学习。首次使用（关键字为空）或出现新小区时，
+        // 从本次可信地址里学习小区名、写回「小区关键字」，再用新规则重新归类；
+        // 手动归类过的行不动，之后仍按 v1.53 的身份记忆覆盖。
+        if (c != null) {
+            try {
+                List<String> addrs = new ArrayList<String>();
+                for (Customer x : result) {
+                    if (x.communityManual) continue;
+                    if (x.matchScore >= 0 && !TextUtils.isEmpty(x.matchAddress)) addrs.add(x.matchAddress);
+                }
+                List<String> newRules = CommunityLearner.learn(addrs, communityRules);
+                if (newRules != communityRules) {
+                    Store.saveCommunityRules(c, newRules);
+                    communityRules = newRules;
+                    for (Customer x : result) {
+                        if (x.communityManual) continue;
+                        applyCommunity(x, x.matchAddress, x.matchRemark, communityRules, x.matchScore);
+                    }
+                    Store.log(c, "小区自动学习：规则 " + communityRules.size() + " 条");
+                }
+            } catch (Exception ignored) {}
+        }
+
         // v1.53：跨天分组学习。正常归类全部完成后再查一次记忆，
         // 只有身份（姓名+房号，或姓名+地址+楼栋）一致才覆盖；手动归类的行不覆盖。
         // 查不到就完全不动，现有规则保持原样。测试传 null Context 时跳过。
@@ -805,6 +828,10 @@ public final class Parser {
      */
     private static void applyCommunity(Customer x, String address, String remark,
                                        List<String> rules, int score) {
+        // v2.07：留一份地址/备注/置信度给小区自动学习后的二次归类用（不落盘）
+        x.matchAddress = address == null ? "" : address;
+        x.matchRemark = remark == null ? "" : remark;
+        x.matchScore = score;
         // v1.50 第一步：备注优先。备注单独命中唯一分组就直接归类，地址里的分区不再干扰。
         List<String> remarkHits = matchGroups(normalize(remark), rules);
         if (remarkHits.size() == 1) {

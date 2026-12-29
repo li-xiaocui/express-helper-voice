@@ -55,20 +55,26 @@
 
 | 项目 | 内容 |
 |---|---|
-| 最新版本 | **v2.06**（versionCode 107，2026-12-29） |
-| 安装包 | `圆通行者取件助手v2.06.apk`（约 21 MB，仅 `arm64-v8a`，安装后名称仍为「取件助手」），见本仓库 Releases 页面附件 |
+| 最新版本 | **v2.07**（versionCode 108，2026-12-29） |
+| 安装包 | `圆通行者取件助手v2.07.apk`（约 21 MB，仅 `arm64-v8a`，安装后名称仍为「取件助手」），见本仓库 Releases 页面附件 |
 | 下载地址 | [Gitee Releases](https://gitee.com/geeksite_949/express-helper-voice/releases)（国内推荐） · [GitHub Releases](https://github.com/li-xiaocui/express-helper-voice/releases) |
 | 系统要求 | Android 8.0（API 26）及以上；仅适配圆通「行者」Android 版界面 |
 | 实测机型 | Redmi M2007J17C（Android 12 / MIUI，1080×2400）、小米 14（Android 17 / 澎湃 OS） |
-| SHA-256 | `F1166E91CF49B35E2F18ED18495C0BC40432672E9C3A722EF42ACF8850E10121` |
+| SHA-256 | `2473E13A9B76A111AC5749D384B38799566278A40C23B36630E2EABF5245A089` |
 | 签名说明 | 发布包使用固定签名，后续版本可**覆盖安装并保留本地数据**；若提示签名不一致，请先备份后卸载旧包 |
 
 ```bash
 # 也可通过 adb 安装 / 覆盖升级
-adb install -r 圆通行者取件助手v2.06.apk
+adb install -r 圆通行者取件助手v2.07.apk
 ```
 
 > 本应用采用**开源 + 直接分发 APK** 的方式，未上架国内应用商店。请只从 [Gitee Releases](https://gitee.com/geeksite_949/express-helper-voice/releases) 或 [GitHub Releases](https://github.com/li-xiaocui/express-helper-voice/releases) 下载，勿轻信第三方转载包。
+
+**v2.07 更新**
+
+- **小区名自动学习**：每次「扫描清单」后自动从收货地址提取小区名（兼容省市区镇、道路、楼栋房号、间隔号与开发商前缀等写法），自动保存到「小区关键字」并按它归类；相近写法合并为别名（如 北宸天樾/北辰天樾、翰林艺境/乐华翰林艺境），首次使用无需手动配置即可自动分到大多数小区；
+- **默认小区关键字留空**：不再内置开发者当地小区，换人使用不会出现内置关键字与本地小区对不上的情况；学校、驿站等非小区地址不写入关键字，仍归入「其他」；
+- 已有手动保存的关键字不受影响，学习到的新小区会追加在后面。
 
 **v2.06 更新**
 

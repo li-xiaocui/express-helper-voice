@@ -44,13 +44,13 @@ public final class Store {
     private static final String NOTE_PREFS = "express_helper_manualnote";
     private static final String NOTE_KEY = "notes";
 
-    /** 默认小区关键字：每行一个小区，逗号前的第一个词作为小区显示名。 */
-    private static final String DEFAULT_COMMUNITIES =
-            "北宸天樾,北辰天悦,北宸天悦\n"
-            + "翰林艺境,翰林意境\n"
-            + "云境澜湾,飞鸿云境澜湾\n"
-            + "黄冈学府城\n"
-            + "阳光城";
+    /**
+     * 默认小区关键字：v2.07 起为空。
+     * 旧版内置的是开发者当地小区，分发给别人反而一个也匹配不上；
+     * 现在由 Parser 在每次扫描结束后从收货地址自动学习小区名并保存（CommunityLearner）。
+     * 已手动保存过关键字的老用户数据保存在 communityRules 里，不受默认值影响。
+     */
+    private static final String DEFAULT_COMMUNITIES = "";
 
     private Store() {}
 

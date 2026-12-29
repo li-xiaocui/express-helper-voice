@@ -328,7 +328,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="每行一个小区：第一个词是显示名，逗号后是其他叫法。命中唯一小区自动归类；地址同时包含多个小区关键字时，以最后出现的那个为准；未命中放进“其他”，可手动移动。"
+                android:text="每行一个小区：第一个词是显示名，逗号后是其他叫法。扫描时会自动从收货地址学习小区名并保存到这里，自动归类；也可手动修改。地址同时包含多个小区关键字时，以最后出现的那个为准；未命中放进“其他”，可手动移动。"
                 android:textColor="?attr/textMuted"
                 android:textSize="11sp"
                 android:lineSpacingExtra="2dp" />
@@ -340,7 +340,7 @@
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_field"
                 android:gravity="top|start"
-                android:hint="北宸天樾,北辰天悦&#10;翰林艺境,翰林意境&#10;云境澜湾,南飞鸿云境澜湾"
+                android:hint="例：&#10;幸福里&#10;阳光花园,阳光城&#10;（首次扫描后会自动学习您地址里的小区名）"
                 android:inputType="textMultiLine"
                 android:lineSpacingExtra="4dp"
                 android:padding="12dp"
