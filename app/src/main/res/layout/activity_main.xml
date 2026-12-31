@@ -308,7 +308,7 @@
             android:layout_height="match_parent"
             android:groupIndicator="@null"
             android:divider="?attr/windowBg"
-            android:dividerHeight="8dp"
+            android:dividerHeight="4dp"
             android:paddingLeft="12dp"
             android:paddingRight="12dp"
             android:clipToPadding="false" />

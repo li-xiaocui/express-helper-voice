@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v2.08：行高 52→60dp、勾选框与输入区放大、字号小幅提升；保持各列 id 与宽度平衡，避免挤压备注 -->
+<!-- v2.08：行高 60→50dp（上下只留 5dp，输入框 40dp 不变）；勾选框与输入区放大、字号小幅提升 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="60dp"
+    android:layout_height="50dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:background="@drawable/bg_card"
