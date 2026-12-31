@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v2.08：列表行用带 key 的 tag 缓存 ViewHolder。
+         普通 tag（getTag/setTag）已被勾选动画用来保存 Customer，不能占用。 -->
+    <item name="tag_viewholder" type="id" />
+</resources>

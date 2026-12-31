@@ -16,6 +16,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,8 +32,10 @@ import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -70,6 +73,14 @@ public class MainActivity extends ExpandableListActivity {
     private TextView tvSubtitle;
     private TextView tvCommunitySummary;
     private HorizontalScrollView hsCommunitySummary;
+    /** v2.08：信息卡内小区名行的分隔线、空清单引导卡 */
+    private View communityDivider;
+    private View emptyState;
+    private View btnEmptyGuide;
+    /** v2.08：今日历史件数缓存，避免每次勾选都重读 history.json */
+    private int cachedHistoryItems = -1;
+    /** v2.08：customers.json 时间戳签名，用于 onResume 按需刷新 */
+    private long lastCustomersStamp = Long.MIN_VALUE;
 
     /** 当前已应用的皮肤；设置页切换后返回时据此重建页面。 */
     private String appliedSkinId = null;
@@ -214,6 +225,9 @@ public class MainActivity extends ExpandableListActivity {
         tvStatus = findViewById(R.id.tvStatus);
         tvCommunitySummary = findViewById(R.id.tvCommunitySummary);
         hsCommunitySummary = findViewById(R.id.hsCommunitySummary);
+        communityDivider = findViewById(R.id.communityDivider);
+        emptyState = findViewById(R.id.emptyState);
+        btnEmptyGuide = findViewById(R.id.btnEmptyGuide);
         if (tvCommunitySummary != null) {
             // 小区名为可点击文本：点击后展开对应分组并滚动到该小区
             tvCommunitySummary.setMovementMethod(LinkMovementMethod.getInstance());
@@ -232,10 +246,17 @@ public class MainActivity extends ExpandableListActivity {
             }
         }
         View btnStart = findViewById(R.id.btnStart);
-        Button btnHistory = findViewById(R.id.btnHistory);
-        Button btnSettings = findViewById(R.id.btnSettings);
+        View btnHistory = findViewById(R.id.btnHistory);
+        View btnSettings = findViewById(R.id.btnSettings);
         View btnClear = findViewById(R.id.btnClearDone);
         View btnRaw = findViewById(R.id.btnRaw);
+        // v2.08：统一的按下缩放反馈；返回 false 不消费事件，点击/长按逻辑不受影响
+        applyPressScale(btnStart);
+        applyPressScale(btnRaw);
+        applyPressScale(btnHistory);
+        applyPressScale(btnSettings);
+        applyPressScale(btnClear);
+        applyPressScale(btnEmptyGuide);
 
         adapter = new MyAdapter();
         setListAdapter(adapter);
@@ -281,6 +302,15 @@ public class MainActivity extends ExpandableListActivity {
         btnClear.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { clearDone(); }
         });
+        // v2.08：空清单时给一条明确的上手路径
+        if (btnEmptyGuide != null) {
+            btnEmptyGuide.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    try { startActivity(new Intent(MainActivity.this, GuideActivity.class)); }
+                    catch (Exception ignored) {}
+                }
+            });
+        }
 
         // v1.96：日志不再对用户展示；调试时长按首页标题「取件助手」一键导出
         // 最近 5 天的扫描清单日志 + 语音打印日志（合并为一个 txt 存到「下载」）。
@@ -403,7 +433,11 @@ public class MainActivity extends ExpandableListActivity {
         // v1.81：未同意隐私政策前不加载清单、不申请权限
         if (!Privacy.isAgreed(this)) return;
         registerDone();
-        reload();
+        // v2.08：历史页可能清空/删除过记录，回到首页重算一次历史件数；
+        // 清单文件没变时不再全量重载，避免每次前后台切换都读 JSON + 全表刷新。
+        invalidateHistoryCache();
+        if (customersStamp() != lastCustomersStamp) reload();
+        else updateTakenToday();
         restoreListStateAfterThemeRecreate();
         refreshVoiceTile();
         // v1.97：若更新包已下载且安装权限已授予，返回前台后自动继续调起系统安装器；
@@ -504,6 +538,10 @@ public class MainActivity extends ExpandableListActivity {
         ImageView icon = findViewById(R.id.ivVoiceIcon);
         TextView title = findViewById(R.id.tvVoiceTitle);
         TextView state = findViewById(R.id.tvVoiceState);
+        View halo = findViewById(R.id.haloVoice);
+        // v2.08：按钮变橙色渐变后，图标底换成半透明白，保证白图标仍有对比
+        if (halo != null) halo.setBackgroundResource(
+                running ? R.drawable.bg_icon_halo_on : R.drawable.bg_icon_halo);
         if (icon != null) icon.setColorFilter(fg);
         if (title != null) title.setTextColor(fg);
         if (state != null) {
@@ -525,6 +563,7 @@ public class MainActivity extends ExpandableListActivity {
         // v1.29：清掉的货必须留档——它们已经取走，是用户查“这户取件码是多少”的依据。
         // 按原始小区分组保存，历史页会按小区归类显示。
         Store.appendHistory(this, taken, "done");
+        invalidateHistoryCache(); // v2.08：历史变化后「今日已取」要用新缓存重算
         Store.saveCustomers(this, keep);
         reload();
         Toast.makeText(this, "已取走 " + taken.size() + " 户，已存入历史", Toast.LENGTH_SHORT).show();
@@ -601,11 +640,14 @@ public class MainActivity extends ExpandableListActivity {
         // v1.37：排序规则抽出来，勾选动画也要用同一套规则计算目标行，避免两处不一致。
         for (String g : groups) sortCustomerList(children.get(g));
         if (adapter != null) adapter.notifyDataSetChanged();
-        if (tvStatus != null && !groups.isEmpty()) {
-            tvStatus.setText(statusText());
+        if (tvStatus != null) {
+            tvStatus.setText(groups.isEmpty()
+                    ? "还没有清单 · 点上方「扫描清单」开始" : statusText());
         }
         updateCommunitySummary();
         updateTakenToday();
+        updateEmptyState();
+        lastCustomersStamp = customersStamp();
     }
 
     /**
@@ -613,11 +655,7 @@ public class MainActivity extends ExpandableListActivity {
      * 勾选时实时增加；点“清除已勾选”转入历史后总数保持不变；清空/删除历史后随之减少。
      */
     private int todayTakenItems() {
-        int items = 0;
-        for (History h : Store.loadHistory(this)) {
-            if (h.customers == null) continue;
-            for (Customer x : h.customers) items += Math.max(1, x.count);
-        }
+        int items = todayHistoryItems();
         if (allCustomers != null) {
             for (Customer x : allCustomers) {
                 if (x.done) items += Math.max(1, x.count);
@@ -626,9 +664,75 @@ public class MainActivity extends ExpandableListActivity {
         return items;
     }
 
+    /** v2.08：历史件数只在必要时读一次文件，勾选时不再重复解析 history.json。 */
+    private int todayHistoryItems() {
+        if (cachedHistoryItems < 0) {
+            int items = 0;
+            for (History h : Store.loadHistory(this)) {
+                if (h.customers == null) continue;
+                for (Customer x : h.customers) items += Math.max(1, x.count);
+            }
+            cachedHistoryItems = items;
+        }
+        return cachedHistoryItems;
+    }
+
+    private void invalidateHistoryCache() { cachedHistoryItems = -1; }
+
+    /** v2.08：把数字放大加粗高亮，顶栏副标题从一行小字变成一眼能看到的数据。 */
     private void updateTakenToday() {
         if (tvSubtitle == null) return;
-        tvSubtitle.setText("今日已取 " + todayTakenItems() + " 件");
+        String prefix = "今日已取 ";
+        String num = String.valueOf(todayTakenItems());
+        SpannableString ss = new SpannableString(prefix + num + " 件");
+        int from = prefix.length();
+        int to = from + num.length();
+        ss.setSpan(new StyleSpan(Typeface.BOLD), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ss.setSpan(new RelativeSizeSpan(1.3f), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ss.setSpan(new ForegroundColorSpan(Skin.color(this, R.attr.onPrimary)),
+                from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        tvSubtitle.setText(ss);
+    }
+
+    /** v2.08：按下缩放反馈，不消费触摸事件，点击与长按照常生效。 */
+    private void applyPressScale(View v) {
+        if (v == null) return;
+        v.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View view, MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).start();
+                        break;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        view.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+                        break;
+                }
+                return false;
+            }
+        });
+    }
+
+    /** v2.08：空清单时显示引导卡，避免首页一大片空白让人以为软件失灵。 */
+    private void updateEmptyState() {
+        boolean empty = groups.isEmpty();
+        if (emptyState != null) emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+        View lv = getExpandableListView();
+        if (lv != null) lv.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (empty && emptyState != null) {
+            emptyState.setAlpha(0f);
+            emptyState.animate().alpha(1f).setDuration(220).start();
+        }
+    }
+
+    /** v2.08：customers.json 的轻量签名；内容没变就不必在 onResume 全量重载。 */
+    private long customersStamp() {
+        try {
+            java.io.File f = new java.io.File(getFilesDir(), "customers.json");
+            return f.lastModified() ^ (f.length() << 12);
+        } catch (Exception e) {
+            return -1L;
+        }
     }
 
     /** v1.97：列表顶部直接显示本次识别到有数据的小区名（单行，放不下可左右滑动）；每个小区名可点击，展开并跳到该小区。 */
@@ -657,6 +761,7 @@ public class MainActivity extends ExpandableListActivity {
         if (sb.length() == 0) {
             tvCommunitySummary.setVisibility(View.GONE);
             if (hsCommunitySummary != null) hsCommunitySummary.setVisibility(View.GONE);
+            if (communityDivider != null) communityDivider.setVisibility(View.GONE);
         } else {
             tvCommunitySummary.setText(sb);
             tvCommunitySummary.setVisibility(View.VISIBLE);
@@ -664,6 +769,8 @@ public class MainActivity extends ExpandableListActivity {
                 hsCommunitySummary.setVisibility(View.VISIBLE);
                 hsCommunitySummary.scrollTo(0, 0);
             }
+            // v2.08：合并进同一张信息卡后，用一条细分隔线区分统计行与小区名行
+            if (communityDivider != null) communityDivider.setVisibility(View.VISIBLE);
         }
     }
 
@@ -792,6 +899,18 @@ public class MainActivity extends ExpandableListActivity {
         } catch (Exception ignored) {}
     }
 
+    /** v2.08：列表行控件缓存。普通 tag 已被勾选动画用来存 Customer，
+     *  因此 holder 用带 key 的 tag（R.id.tag_viewholder）单独保存。 */
+    private static class ChildHolder {
+        CheckBox cb;
+        TextView room, name, countdown;
+        EditText pickup, note;
+    }
+
+    private static class GroupHolder {
+        TextView arrow, name, count;
+    }
+
     private class MyAdapter extends BaseExpandableListAdapter {
         private final LayoutInflater inflater = LayoutInflater.from(MainActivity.this);
 
@@ -808,10 +927,18 @@ public class MainActivity extends ExpandableListActivity {
 
         @Override public View getGroupView(final int g, boolean expanded, View convertView, ViewGroup parent) {
             View v = convertView;
+            GroupHolder h = v == null ? null : (GroupHolder) v.getTag(R.id.tag_viewholder);
             if (v == null) v = inflater.inflate(R.layout.list_group, parent, false);
-            TextView arrow = v.findViewById(R.id.tvArrow);
-            TextView name = v.findViewById(R.id.tvCommunity);
-            TextView count = v.findViewById(R.id.tvCount);
+            if (h == null) {
+                h = new GroupHolder();
+                h.arrow = v.findViewById(R.id.tvArrow);
+                h.name = v.findViewById(R.id.tvCommunity);
+                h.count = v.findViewById(R.id.tvCount);
+                v.setTag(R.id.tag_viewholder, h);
+            }
+            TextView arrow = h.arrow;
+            TextView name = h.name;
+            TextView count = h.count;
             arrow.setText(expanded ? "▼" : "▶");
             name.setText(groups.get(g));
             List<Customer> cs = children.get(groups.get(g));
@@ -830,7 +957,18 @@ public class MainActivity extends ExpandableListActivity {
         @Override public View getChildView(final int g, final int c, boolean isLast,
                                            View convertView, ViewGroup parent) {
             View v = convertView;
+            ChildHolder h = v == null ? null : (ChildHolder) v.getTag(R.id.tag_viewholder);
             if (v == null) v = inflater.inflate(R.layout.list_child, parent, false);
+            if (h == null) {
+                h = new ChildHolder();
+                h.cb = v.findViewById(R.id.cbDone);
+                h.room = v.findViewById(R.id.tvRoom);
+                h.name = v.findViewById(R.id.tvName);
+                h.countdown = v.findViewById(R.id.tvCountdown);
+                h.pickup = v.findViewById(R.id.etPickup);
+                h.note = v.findViewById(R.id.etNote);
+                v.setTag(R.id.tag_viewholder, h);
+            }
             final Customer x = (Customer) getChild(g, c);
             // v1.28：绑定这一行时就把 uid 固定下来，之后取件码的读写都按它走。
             Store.ensureUid(x);
@@ -846,12 +984,12 @@ public class MainActivity extends ExpandableListActivity {
             v.setAlpha(1f);
             v.setTranslationZ(0f);
 
-            final CheckBox cb = v.findViewById(R.id.cbDone);
-            final TextView tvRoom = v.findViewById(R.id.tvRoom);
-            final TextView tvName = v.findViewById(R.id.tvName);
-            final TextView tvCountdown = v.findViewById(R.id.tvCountdown);
-            final EditText etPickup = v.findViewById(R.id.etPickup);
-            final EditText etNote = v.findViewById(R.id.etNote);
+            final CheckBox cb = h.cb;
+            final TextView tvRoom = h.room;
+            final TextView tvName = h.name;
+            final TextView tvCountdown = h.countdown;
+            final EditText etPickup = h.pickup;
+            final EditText etNote = h.note;
 
             tvRoom.setText(x.roomText());
             String nameText = TextUtils.isEmpty(x.name) ? "—" : x.name;

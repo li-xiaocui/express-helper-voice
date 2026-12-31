@@ -5,7 +5,7 @@
     android:orientation="vertical"
     android:background="?attr/windowBg">
 
-    <!-- 顶部标题 -->
+    <!-- 顶部标题：右侧改为正圆图标按钮，标题下方「今日已取 N 件」由代码强调数字 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -13,9 +13,9 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingLeft="20dp"
-        android:paddingRight="18dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="18dp">
+        android:paddingRight="20dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="20dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -36,9 +36,10 @@
                     android:singleLine="true"
                     android:text="取件助手"
                     android:textColor="?attr/onPrimary"
-                    android:textSize="20sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
+                <!-- v2.06：小字版本号与标题底部对齐（marginBottom -2dp 补偿 descent） -->
                 <TextView
                     android:id="@+id/tvVersion"
                     android:layout_width="wrap_content"
@@ -55,45 +56,48 @@
                 android:id="@+id/tvSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="4dp"
                 android:singleLine="true"
                 android:text="今日已取 0 件"
                 android:textColor="?attr/headerSub"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <Button
+        <ImageView
             android:id="@+id/btnHistory"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginRight="8dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginLeft="10dp"
             android:background="@drawable/selector_header_btn"
-            android:minWidth="64dp"
-            android:text="历史"
-            android:textColor="?attr/onPrimary"
-            android:textSize="13sp" />
+            android:clickable="true"
+            android:contentDescription="历史"
+            android:focusable="true"
+            android:padding="9dp"
+            android:src="@drawable/ic_header_history"
+            android:tint="?attr/onPrimary" />
 
-        <Button
+        <ImageView
             android:id="@+id/btnSettings"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginLeft="8dp"
             android:background="@drawable/selector_header_btn"
-            android:minWidth="64dp"
-            android:text="设置"
-            android:textColor="?attr/onPrimary"
-            android:textSize="13sp" />
+            android:clickable="true"
+            android:contentDescription="设置"
+            android:focusable="true"
+            android:padding="9dp"
+            android:src="@drawable/ic_header_settings"
+            android:tint="?attr/onPrimary" />
     </LinearLayout>
 
-    <!-- v2.01：重新设计的首页操作区 —— 两个正方形大按钮（扫描清单 / 语音打印开关）
-         v2.03：两按钮宽 122dp、高 86dp；左右空白与两按钮间距三等分；扫描清单与语音打印同款白底卡片色 -->
+    <!-- v2.08：两个主操作按钮统一为「圆形图标底 + 大标题 + 说明」，仍保持同底色、三等分间距 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="16dp"
         android:baselineAligned="false"
         android:orientation="horizontal">
 
-        <!-- 左右两侧与中间三个空白等宽：左空白 = 两按钮间距 = 右空白 -->
         <Space
             android:layout_width="0dp"
             android:layout_height="1dp"
@@ -102,7 +106,8 @@
         <LinearLayout
             android:id="@+id/btnStart"
             android:layout_width="122dp"
-            android:layout_height="86dp"
+            android:layout_height="wrap_content"
+            android:minHeight="96dp"
             android:background="@drawable/selector_tile_voice"
             android:clickable="true"
             android:elevation="3dp"
@@ -111,33 +116,42 @@
             android:orientation="vertical"
             android:padding="6dp">
 
-            <ImageView
-                android:id="@+id/ivStartIcon"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:contentDescription="扫描清单"
-                android:src="@drawable/ic_tile_scan"
-                android:tint="?attr/accent" />
+            <FrameLayout
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_icon_halo">
+
+                <ImageView
+                    android:id="@+id/ivStartIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="扫描清单"
+                    android:src="@drawable/ic_tile_scan"
+                    android:tint="?attr/accent" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/tvStartTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="4dp"
                 android:text="扫描清单"
                 android:textColor="?attr/accent"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvStartSub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="2dp"
                 android:alpha="0.9"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:text="扫描待取件清单"
                 android:textColor="?attr/textMuted"
-                android:textSize="10sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <Space
@@ -148,42 +162,53 @@
         <LinearLayout
             android:id="@+id/btnRaw"
             android:layout_width="122dp"
-            android:layout_height="86dp"
+            android:layout_height="wrap_content"
+            android:minHeight="96dp"
             android:background="@drawable/selector_tile_voice"
             android:clickable="true"
-            android:elevation="2dp"
+            android:elevation="3dp"
             android:focusable="true"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="6dp">
 
-            <ImageView
-                android:id="@+id/ivVoiceIcon"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:contentDescription="语音打印"
-                android:src="@drawable/ic_stat_mic"
-                android:tint="?attr/accent" />
+            <FrameLayout
+                android:id="@+id/haloVoice"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_icon_halo">
+
+                <ImageView
+                    android:id="@+id/ivVoiceIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="语音打印"
+                    android:src="@drawable/ic_stat_mic"
+                    android:tint="?attr/accent" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/tvVoiceTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="4dp"
                 android:text="语音打印"
                 android:textColor="?attr/accent"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvVoiceState"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="2dp"
                 android:alpha="0.9"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:text="已关闭 · 点按开启"
                 android:textColor="?attr/textMuted"
-                android:textSize="10sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <Space
@@ -192,83 +217,165 @@
             android:layout_weight="1" />
     </LinearLayout>
 
-    <!-- v2.01：统计行右侧原“（勾选排末尾）”位置改为“清除已勾选”按钮 -->
+    <!-- v2.08：统计行与小区名横条合并进一张信息卡，去掉重复的两条白条 -->
     <LinearLayout
-        android:id="@+id/statusRow"
+        android:id="@+id/infoCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginLeft="16dp"
         android:layout_marginRight="16dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:background="@drawable/bg_status"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="14dp"
-        android:paddingRight="6dp"
-        android:paddingTop="5dp"
-        android:paddingBottom="5dp">
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tvStatus"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/statusRow"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="?attr/textHint"
-            android:textSize="12sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="14dp"
+            android:paddingRight="8dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp">
 
-        <Button
-            android:id="@+id/btnClearDone"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginLeft="8dp"
-            android:background="@drawable/selector_btn_ghost"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:paddingLeft="12dp"
-            android:paddingRight="12dp"
-            android:text="清除已勾选"
-            android:textColor="?attr/accent"
-            android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tvStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="?attr/textHint"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnClearDone"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginLeft="8dp"
+                android:background="@drawable/selector_btn_ghost"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:text="清除已勾选"
+                android:textColor="?attr/accent"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/communityDivider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginLeft="14dp"
+            android:layout_marginRight="14dp"
+            android:background="@drawable/bg_divider"
+            android:visibility="gone" />
+
+        <!-- v1.97：小区名可横向滑动、可点击跳转；无数据时整行与分隔线一起隐藏 -->
+        <HorizontalScrollView
+            android:id="@+id/hsCommunitySummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="true"
+            android:scrollbars="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvCommunitySummary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp"
+                android:scrollHorizontally="true"
+                android:textColor="?attr/textSecondary"
+                android:textSize="13sp" />
+        </HorizontalScrollView>
     </LinearLayout>
 
-    <!-- v1.97：列表顶部直接显示识别到有数据的小区名称（字号加大、单行显示；放不下时左右滑动）；点击小区名展开并跳到该小区 -->
-    <HorizontalScrollView
-        android:id="@+id/hsCommunitySummary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="16dp"
-        android:layout_marginRight="16dp"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_status"
-        android:fillViewport="true"
-        android:scrollbars="horizontal"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/tvCommunitySummary"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:paddingLeft="14dp"
-            android:paddingRight="14dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:scrollHorizontally="true"
-            android:textColor="?attr/textSecondary"
-            android:textSize="13sp" />
-    </HorizontalScrollView>
-
-    <ExpandableListView
-        android:id="@android:id/list"
+    <!-- v2.08：内容区在「空状态引导卡」与清单列表间切换 -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="10dp"
-        android:groupIndicator="@null"
-        android:divider="?attr/windowBg"
-        android:dividerHeight="6dp"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
-        android:clipToPadding="false" />
+        android:layout_marginTop="10dp">
+
+        <ExpandableListView
+            android:id="@android:id/list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:groupIndicator="@null"
+            android:divider="?attr/windowBg"
+            android:dividerHeight="8dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:clipToPadding="false" />
+
+        <LinearLayout
+            android:id="@+id/emptyState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginLeft="24dp"
+            android:layout_marginRight="24dp"
+            android:background="@drawable/bg_status"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingLeft="24dp"
+            android:paddingRight="24dp"
+            android:paddingTop="28dp"
+            android:paddingBottom="26dp"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_icon_halo">
+
+                <ImageView
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="空清单"
+                    android:src="@drawable/ic_empty_list"
+                    android:tint="?attr/accent" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="还没有取件清单"
+                android:textColor="?attr/textPrimary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:lineSpacingExtra="4dp"
+                android:text="打开圆通「行者」的待取件页面，点上方「扫描清单」，会自动按小区归类，并显示取件倒计时。"
+                android:textColor="?attr/textMuted"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnEmptyGuide"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/selector_btn_ghost"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="20dp"
+                android:paddingRight="20dp"
+                android:text="查看功能导览"
+                android:textColor="?attr/accent"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </FrameLayout>
 
 </LinearLayout>
